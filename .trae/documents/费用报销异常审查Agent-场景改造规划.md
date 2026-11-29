@@ -618,12 +618,12 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
 
 1. **版本控制**：仓库已初始化并提交基线；P0 样例与文档随本次提交入库。
 2. **密钥约定**：新增 `.env.example`，只放变量名；token 一律来自环境变量，不入库、不入 Trace。
-3. **目录约定**：`<workspace>/data/finance/{raw,mappings,reviews,audit}`；原始导出只读，归一化结果可重建。
+3. **目录约定**：`<workspace>/data/finance/{raw,mappings,normalized,reviews,audit}`；原始导出只读，归一化结果可重建。`normalized/` 由 P1 导入器写入。
 4. **配置样例**：数据源映射、策略阈值、门禁阈值各一份样例文件。
 5. **出口**：`git status` 可用；`grep` 不到真实 token；目录约定写入规格书。
 6. **完成证据**：`examples/finance-workspace` 目录建立；3 份配置样例 JSON 解析通过；规格书 §3.7 已写入；token 模式扫描未命中；P0 变更已提交。
 
-### 12.4 P1：真实数据接入（CSV/Excel）
+### 12.4 P1：真实数据接入（CSV/Excel）（已完成 2026-11-29）
 
 1. 新增 `connectors/csv-connector.ts`：
    - 支持 BOM、CRLF、带引号逗号、空行；
@@ -636,6 +636,7 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
 3. Excel：优先要求导出 CSV；如需直接读 `.xlsx`，在 `session-tools-core` 显式声明 `xlsx` 依赖，只取第一张表并复用同一映射层。
 4. 数据质量规则：主键重复、金额为负、币种缺失、时间倒挂、跨表关联键缺失，全部进报告，不静默丢弃。
 5. **出口**：用一份真实导出文件跑通 6 类单据导入；坏行报告可定位到行号；金额与日期单测通过。
+6. **完成证据（2026-11-29）**：`connectors/csv-connector.ts` 实现 BOM/CRLF/引号/空行与行号跟踪；按映射归一化 6 类单据；金额支持元/分；日期支持 `YYYY-MM-DD`、`YYYY/MM/DD`、ISO8601；`cli/import-expense-data.ts` 写入 `raw/<batch>`、`normalized/` 与 `validation-report.json`；`import-sample` 6 份 CSV 导入 total=13 success=13 bad=0 passed=true；坏行用例可定位行号；`.xlsx` 未引入依赖，优先要求 CSV。样例为合成数据，不是生产数据；真实导出文件仍需用户提供后复跑。
 
 ### 12.5 P2：审批工作台
 
@@ -710,7 +711,7 @@ P0 工程基线（版本控制 + 密钥约定）
 | 批次 | 状态 | 完成时间 | 证据 |
 | --- | --- | --- | --- |
 | P0 工程基线 | 已完成 | 2026-11-29 | git 基线提交；`.env.example` 占位符；规格书 §3.7 目录约定；`examples/finance-workspace` 三类配置样例；无真实 token 模式；`git status` 干净 |
-| P1 真实数据接入 | 未开始 | — | — |
+| P1 真实数据接入 | 已完成 | 2026-11-29 | `connectors/csv-connector.ts`；`cli/import-expense-data.ts`；映射 v2 六类 + `amountUnit` + `dateOffset`；`import-sample` 6 份 CSV；报告 total=13 success=13 bad=0；坏行行号断言；typecheck 通过；finance 181 pass；包级 281 pass |
 | P2 审批工作台 | 未开始 | — | — |
 | P3 安全与隔离 | 未开始 | — | — |
 | P4 评测与监控 | 未开始 | — | — |

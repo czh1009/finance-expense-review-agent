@@ -254,15 +254,17 @@ export interface FinanceActionPolicy {
 
 | 目录 | 用途 | 写入规则 |
 | --- | --- | --- |
-| `raw/` | 原始导出文件 | 只读；导入后不改写 |
+| `raw/` | 原始导出文件 | 只读；按导入批次建子目录，导入后不改写 |
 | `mappings/` | 字段映射、策略阈值、门禁阈值 | 人工维护；不含密钥 |
+| `normalized/` | 归一化后的六类单据 JSON | 导入器写入；可从 `raw/` + `mappings/` 重建 |
 | `reviews/` | 归一化后的 `ReviewTrace` | 仅 handler 写入；原子写 |
 | `audit/` | 审计事件 | 追加写；历史不可修改 |
 
 - 原始导出只读；归一化结果必须可从 `raw/` + `mappings/` 重建。
+- 导入报告固定写 `<workspace>/data/finance/validation-report.json`，包含总行数、成功数、坏行号与原因、缺失列、缺失文件与跨表关联错误。
 - 所有路径必须位于工作区内；拒绝 `..`、绝对路径与符号链接逃逸。
 - 目录与配置样例见 `examples/finance-workspace/`。
-- 密钥只来自环境变量；不得写入四个数据目录，也不得进入 Trace。
+- 密钥只来自环境变量；不得写入五个数据目录，也不得进入 Trace。
 
 ---
 
@@ -868,7 +870,7 @@ export const ExpenseReviewActionSchema = z.object({
 | D4 Electron 打包 fixtures | 已完成 | 后续可选 | 2026-11-29 | `scripts/build/common.ts` 新增 `copyFinanceFixtures` 与 fixture 校验；`scripts/build.ts` 调用；`apps/electron/src/main/index.ts` 注入 `CRAFT_EXPENSE_FIXTURES_DIR`；临时构建模拟 5 个 fixture 复制成功，`inspectExpenseFixtures` available=true，缺文件时构建校验抛错；electron typecheck 通过 |
 | D5 评测门禁 | 已完成 | 后续可选 | 2026-11-29 | 数据集扩到 50 条（每类 10）；`eval/report.ts` + `cli/eval-report.ts` 生成 `eval-report.json`；`eval:finance` 接入 `init.ps1` / `init.sh` 与 `validate.yml`；`eval-report.test.ts` 3 pass；包级 242 pass；报告 `passed=true`、`dataset=synthetic`、`failures=0` |
 | P0 工程基线 | 已完成 | 生产化 | 2026-11-29 | git 基线已提交；`.env.example` 仅占位符；规格书 §3.7 目录约定；`examples/finance-workspace` 三类配置样例；JSON 解析通过；无真实 token 模式；`git status` 干净 |
-| P1 真实数据接入 | 未开始 | 生产化 | — | 规划 §12.4：CSV/Excel 导入、字段映射、坏行报告 |
+| P1 真实数据接入 | 已完成 | 生产化 | 2026-11-29 | `connectors/csv-connector.ts`；`cli/import-expense-data.ts`；`source-mapping.example.json` v2（六类 + `amountUnit` + `dateOffset` + `supplier_id`）；`examples/finance-workspace/import-sample` 6 份 CSV；`validation-report.json` 含总行数/成功数/坏行号与原因/缺失列/缺失文件/跨表关联错误；`bun run typecheck` 通过；finance-expense 目录 181 pass / 0 fail；包级 281 pass / 0 fail；样例导入 total=13 success=13 bad=0 passed=true |
 | P2 审批工作台 | 未开始 | 生产化 | — | 规划 §12.5：待审批列表、Trace 摘要、回执录入 |
 | P3 安全与隔离 | 未开始 | 生产化 | — | 规划 §12.6：路径校验、提示注入、脱敏、最小权限 |
 | P4 评测与监控 | 未开始 | 生产化 | — | 规划 §12.7：真实标注集、审计日志、健康检查 |

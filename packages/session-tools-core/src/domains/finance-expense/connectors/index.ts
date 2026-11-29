@@ -11,6 +11,35 @@ export { FixtureConnector } from './fixture-connector.ts';
 export type { FixtureConnectorConfig } from './fixture-connector.ts';
 export { HttpConnector } from './http-connector.ts';
 export type { HttpConnectorConfig } from './http-connector.ts';
+export {
+  EXPENSE_DOCUMENT_TYPES,
+  collectCrossReferenceErrors,
+  importCsvExpenseData,
+  normalizeCsvDocument,
+  normalizeFinanceTimestamp,
+  parseCsvText,
+  parseMajorAmountToMinor,
+  parseMinorAmount,
+  parseSourceMapping,
+} from './csv-connector.ts';
+export type {
+  AmountUnit,
+  CrossReferenceError,
+  CsvBadRow,
+  CsvDocumentImportResult,
+  CsvDocumentMapping,
+  CsvExpenseImportOptions,
+  CsvExpenseImportResult,
+  CsvMissingColumn,
+  CsvRowIssue,
+  CsvRowIssueCode,
+  CsvSourceMapping,
+  ExpenseDocumentType,
+  NormalizedExpenseDocument,
+  NormalizeCsvDocumentOptions,
+  ParsedCsv,
+  ParsedCsvRecord,
+} from './csv-connector.ts';
 export type { DocumentConnector, PageResult, QuerySpec, SourcedRecord } from './types.ts';
 
 export type RawExpenseClaim = Omit<ExpenseClaim, 'source_ref'>;
