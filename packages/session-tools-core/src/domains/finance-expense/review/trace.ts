@@ -22,7 +22,7 @@ export const ReviewTraceApprovalRequestSchema = z.object({
   request_id: z.string().min(1),
   action: z.string().min(1),
   status: z.literal('pending'),
-  payload: z.record(z.unknown()),
+  payload: z.record(z.string(), z.unknown()),
   requested_at: IsoTimestampSchema,
 });
 export type ReviewTraceApprovalRequest = z.infer<typeof ReviewTraceApprovalRequestSchema>;

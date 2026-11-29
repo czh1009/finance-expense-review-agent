@@ -142,7 +142,8 @@ async function buildInterceptor(): Promise<void> {
 
   const proc = spawn({
     cmd: [
-      "bun", "run", "esbuild",
+      process.execPath,
+      join(ROOT_DIR, "node_modules", "esbuild", "bin", "esbuild"),
       INTERCEPTOR_SOURCE,
       "--bundle",
       "--platform=node",
@@ -276,7 +277,8 @@ async function buildWhatsAppWorker(): Promise<void> {
   // at bundle time because the specifier is a literal.
   const proc = spawn({
     cmd: [
-      "bun", "run", "esbuild",
+      process.execPath,
+      join(ROOT_DIR, "node_modules", "esbuild", "bin", "esbuild"),
       WA_WORKER_SOURCE,
       "--bundle",
       "--platform=node",
@@ -290,6 +292,7 @@ async function buildWhatsAppWorker(): Promise<void> {
       "--external:link-preview-js",
       "--external:qrcode-terminal",
       "--external:jimp",
+      "--external:sharp",
     ],
     cwd: ROOT_DIR,
     stdout: "inherit",
@@ -340,7 +343,8 @@ async function main(): Promise<void> {
 
   const proc = spawn({
     cmd: [
-      "bun", "run", "esbuild",
+      process.execPath,
+      join(ROOT_DIR, "node_modules", "esbuild", "bin", "esbuild"),
       "apps/electron/src/main/index.ts",
       "--bundle",
       "--platform=node",

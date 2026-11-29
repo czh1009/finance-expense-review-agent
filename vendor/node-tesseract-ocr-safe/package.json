@@ -1,0 +1,7 @@
+{
+  "name": "node-tesseract-ocr",
+  "version": "2.2.2",
+  "description": "Patched local fork that invokes tesseract with execFile",
+  "license": "MIT",
+  "main": "src/index.js"
+}

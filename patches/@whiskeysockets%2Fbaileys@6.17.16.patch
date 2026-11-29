@@ -1,0 +1,13 @@
+diff --git a/lib/Utils/messages-media.js b/lib/Utils/messages-media.js
+index 38794d7db2d8708e57a3ab03064bd62c8d54c12b..60ace92243328f8216093193c7c09eae78562b20 100644
+--- a/lib/Utils/messages-media.js
++++ b/lib/Utils/messages-media.js
+@@ -190,7 +190,7 @@ const mediaMessageSHA256B64 = (message) => {
+ };
+ exports.mediaMessageSHA256B64 = mediaMessageSHA256B64;
+ async function getAudioDuration(buffer) {
+-    const musicMetadata = await Promise.resolve().then(() => __importStar(require('music-metadata')));
++    const musicMetadata = await import('music-metadata');
+     let metadata;
+     if (Buffer.isBuffer(buffer)) {
+         metadata = await musicMetadata.parseBuffer(buffer, undefined, { duration: true });

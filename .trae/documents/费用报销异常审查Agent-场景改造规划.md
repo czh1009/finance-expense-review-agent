@@ -687,7 +687,7 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
 5. **SLO 与运维**：审查成功率、错误率、p95 延迟、告警与值班安排。
 6. **Go/No-Go**：业务、财务、安全、运维四方签字；回滚方案演练通过。
 7. **出口**：试点报告、零高危、回滚成功、签字记录。
-8. **自动化验收证据（2026-11-29）**：`cli/finance-acceptance.ts` 对 workspace health、real-eval、备份恢复、1k/10k 容量报告、安全评审、试点报告、四方 Go/No-Go 证据做 fail-closed 校验，报告写 `pilot-acceptance-report.json`；`cli/finance-load-test.ts` 实测 1k total≈42.8ms、10k≈212.1ms、0 坏行；新增 `security-review.example.json`、`pilot-report.example.json`、`go-no-go.example.json`。**本地技术演练（2026-11-29）**：独立工作区安装 9 份默认资产，导入 13 条合成数据，备份 23 文件恢复一致，数据回滚 24→23，`security.test.ts` 9 pass；复跑 acceptance 为 health/backup/performance pass，real_eval/security_review/pilot_report/go_no_go fail。生产依赖审计 critical=6、high=131。**未通过项**：无真实试点、无第三方安全评审、无四方签字；依赖高危未清零；因此 P6 不得标记完成，也不得宣称生产可用。
+8. **自动化验收证据（2026-11-29）**：`cli/finance-acceptance.ts` 对 workspace health、real-eval、备份恢复、1k/10k 容量报告、安全评审、试点报告、四方 Go/No-Go 证据做 fail-closed 校验，报告写 `pilot-acceptance-report.json`；`cli/finance-load-test.ts` 实测 1k total≈42.8ms、10k≈212.1ms、0 坏行；新增 `security-review.example.json`、`pilot-report.example.json`、`go-no-go.example.json`。**本地技术演练（2026-11-29）**：独立工作区安装 9 份默认资产，导入 13 条合成数据，备份 23 文件恢复一致，数据回滚 24→23，`security.test.ts` 9 pass；复跑 acceptance 为 health/backup/performance pass，real_eval/security_review/pilot_report/go_no_go fail。**依赖修复（2026-11-29）**：生产审计由 critical=6/high=131 降至 critical=0/high=2；全量审计由 critical=8/high=178 降至 critical=0/high=4；升级 zod 4.6.7、MCP SDK 1.32.2、ws 8.23.1、undici 8.14.0、sharp 0.35.6、Electron 42.11.18；新增 tesseract 本地 fork 与 markitdown/Baileys patch。**未通过项**：无真实试点、无第三方安全评审、无四方签字；@github/copilot 2 high 未修复；因此 P6 不得标记完成，也不得宣称生产可用。
 
 ### 12.10 顺序与理由
 
@@ -721,4 +721,4 @@ P0 工程基线（版本控制 + 密钥约定）
 | P3 安全与隔离 | 已完成 | 2026-11-29 | `security/paths.ts`；`security/untrusted-content.ts`；`security/permissions.ts`；Trace 读写守卫；SKILL/系统提示 Untrusted Content；坏行脱敏；security.test.ts 9 pass；finance 197 pass |
 | P4 评测与监控 | 已完成 | 2026-11-29 | `eval/real-dataset.ts`；`eval/real-gate.ts`；`cli/eval-real.ts`；`audit/audit-log.ts`；`cli/finance-health.ts`；audit 2 + real-eval 4 + health 2；finance 205 pass；包级 305 pass；真实客户标注集待提供 |
 | P5 打包与交付 | 已完成（代码与打包路径） | 2026-11-29 | Trace 迁移到 finance/reviews；defaults + Skill 随包；构建复制与校验；backup export/import；backup 3 + defaults 2；finance 210 pass；签名安装包与干净机器 UAT 未执行 |
-| P6 试点与上线验收 | 进行中（自动化验收完成，人工门禁未通过） | — | acceptance/load CLI 与测试；1k≈42.8ms、10k≈212.1ms；本地演练备份 23→23、回滚 24→23；acceptance 3 pass / 4 fail；生产依赖审计 critical=6、high=131；缺真实试点、安全评审、四方签字 |
+| P6 试点与上线验收 | 进行中（自动化验收完成，人工门禁未通过） | — | acceptance/load CLI 与测试；1k≈42.8ms、10k≈212.1ms；本地演练备份 23→23、回滚 24→23；acceptance 3 pass / 4 fail；依赖修复后生产审计 critical=0/high=2、全量 critical=0/high=4；缺真实试点、安全评审、四方签字 |

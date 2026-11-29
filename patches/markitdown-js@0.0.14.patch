@@ -1,0 +1,15 @@
+diff --git a/dist/markitdown.js b/dist/markitdown.js
+index fbca446d87c488b75928d4d99053717d2cd7fbc2..484280027969c6dcb53c40aafb11863ca20a763d 100644
+--- a/dist/markitdown.js
++++ b/dist/markitdown.js
+@@ -1041,7 +1041,9 @@ var DocxConverter = class extends HtmlConverter {
+ };
+ 
+ // src/converters/xlsx.ts
+-import XLSX from "xlsx";
++import { createRequire } from "node:module";
++const nodeRequire = createRequire(import.meta.url);
++const XLSX = nodeRequire("xlsx/xlsx.js");
+ var XlsxConverter = class extends DocumentConverter {
+   constructor(priority = DocumentConverter.PRIORITY_SPECIFIC_FILE_FORMAT) {
+     super(priority);

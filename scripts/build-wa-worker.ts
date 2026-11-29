@@ -80,7 +80,8 @@ async function main(): Promise<void> {
 
   const proc = spawn({
     cmd: [
-      "bun", "run", "esbuild",
+      process.execPath,
+      join(ROOT_DIR, "node_modules", "esbuild", "bin", "esbuild"),
       SOURCE,
       "--bundle",
       "--platform=node",
@@ -102,6 +103,7 @@ async function main(): Promise<void> {
       "--external:link-preview-js",
       "--external:qrcode-terminal",
       "--external:jimp",
+      "--external:sharp",
     ],
     cwd: ROOT_DIR,
     stdout: "inherit",
