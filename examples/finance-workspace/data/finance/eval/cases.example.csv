@@ -1,0 +1,3 @@
+claim_id,anomaly_type,expected_conclusion,annotator,annotated_at
+CLM-0001,duplicate,fail,alice,2026-11-29
+CLM-0002,duplicate,pass,bob,2026-11-29

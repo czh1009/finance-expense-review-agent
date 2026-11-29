@@ -3,6 +3,7 @@ import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
 import { findFinanceActionPolicy } from '../../domains/finance-expense/permission/action-policy.ts';
 import { appendApprovalRequest } from '../../domains/finance-expense/review/store.ts';
+import { appendFinanceAuditEvent } from '../../domains/finance-expense/audit/audit-log.ts';
 
 export interface ExpenseRequestReviewActionArgs {
   claimId: string;
@@ -119,6 +120,12 @@ export async function handleExpenseRequestReviewAction(
       `NOT_FOUND: no review trace exists for claim ${args.claimId}; run expense_check_claim first`,
     );
   }
+  appendFinanceAuditEvent(ctx, {
+    type: 'approval_requested',
+    claim_id: args.claimId,
+    review_id: updatedTrace.review_id,
+    request_id: requestId,
+  });
 
   return {
     content: [

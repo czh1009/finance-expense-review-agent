@@ -10,6 +10,7 @@ import {
   FINANCE_CONTENT_TRUST,
   withFinanceUntrustedNotice,
 } from '../../domains/finance-expense/security/untrusted-content.ts';
+import { appendFinanceAuditEvent } from '../../domains/finance-expense/audit/audit-log.ts';
 import type { ReviewTrace } from '../../domains/finance-expense/review/trace.ts';
 
 export interface ExpenseCheckClaimArgs {
@@ -59,9 +60,18 @@ export async function handleExpenseCheckClaim(
 
   const ruleInput = await loadClaimReviewInput(args.claimId, connectors);
   if (!ruleInput) {
+    appendFinanceAuditEvent(ctx, {
+      type: 'review_failed',
+      claim_id: args.claimId,
+      error_code: 'NOT_FOUND',
+    });
     return errorResponse(`NOT_FOUND: claim ${args.claimId} is not present in fixtures`);
   }
 
+  appendFinanceAuditEvent(ctx, {
+    type: 'review_started',
+    claim_id: args.claimId,
+  });
   const startedAt = new Date().toISOString();
   const checkOutput = runChecks(
     ruleInput,
@@ -108,6 +118,13 @@ export async function handleExpenseCheckClaim(
     decisions: [],
   };
   const traceWritten = writeReviewTrace(ctx, reviewTrace);
+  appendFinanceAuditEvent(ctx, {
+    type: traceWritten ? 'review_finished' : 'review_failed',
+    claim_id: checkOutput.claimId,
+    review_id: reviewId,
+    overall: checkOutput.overall,
+    ...(traceWritten ? {} : { error_code: 'TRACE_WRITE_FAILED' }),
+  });
 
   return {
     content: [

@@ -13,6 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test:finance": "bun test src/domains/finance-expense",
     "eval:finance": "bun run src/domains/finance-expense/cli/eval-report.ts",
+    "eval:real": "bun run src/domains/finance-expense/cli/eval-real.ts",
+    "health:finance": "bun run src/domains/finance-expense/cli/finance-health.ts",
     "import:finance": "bun run src/domains/finance-expense/cli/import-expense-data.ts",
     "install:finance-skill": "bun run src/domains/finance-expense/cli/install-skill.ts"
   },

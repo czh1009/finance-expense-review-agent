@@ -2,6 +2,7 @@ import type { SessionToolContext } from '../../context.ts';
 import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
 import { appendApprovalDecision } from '../../domains/finance-expense/review/store.ts';
+import { appendFinanceAuditEvent } from '../../domains/finance-expense/audit/audit-log.ts';
 
 export interface ExpenseRecordReviewDecisionArgs {
   claimId: string;
@@ -85,6 +86,15 @@ export async function handleExpenseRecordReviewDecision(
   if (decisionWriteResult.status === 'write_failed' || !decisionWriteResult.trace) {
     return errorResponse('SOURCE_UNAVAILABLE: review trace could not be written');
   }
+
+  appendFinanceAuditEvent(ctx, {
+    type: 'decision_recorded',
+    claim_id: args.claimId,
+    review_id: decisionWriteResult.trace.review_id,
+    request_id: args.requestId,
+    actor_id: args.decidedBy,
+    decision: args.decision,
+  });
 
   return {
     content: [

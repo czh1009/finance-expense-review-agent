@@ -660,13 +660,14 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
 6. **出口**：路径逃逸、注入文本、密钥泄漏、越权动作四类用例全部被拦并有测试。
 7. **完成证据（2026-11-29）**：`security/paths.ts` 拒绝 `..`、绝对文件名、mapping 越界、source 文件越界与 review 目录 symlink 逃逸；`security/untrusted-content.ts` 为 10 个只读工具加 `content_trust=untrusted_data` 与不可信提示；SKILL.md 与系统提示新增 Untrusted Content；坏行原因不再回显原始金额/日期/币种；POSIX 目录 0700；`security.test.ts` 9 pass 覆盖四类攻击；finance 197 pass。
 
-### 12.7 P4：评测与监控
+### 12.7 P4：评测与监控（已完成 2026-11-29）
 
 1. 真实标注集格式：`cases.csv`（单据键、异常类型、期望结论、标注人、标注时间）；新增 `eval:real` 运行器。
 2. 指标沿用现有口径：检出率、误报率、证据覆盖率、证据不足率、越权拦截数；门禁阈值可配置，输出标注 `dataset: real-anonymized`。
 3. 审计日志：`<workspace>/data/finance/audit/events.jsonl`，记录审查开始/结束、审批请求、人工回执、失败原因；按大小轮转。
 4. 健康检查：`cli/finance-health.ts` 检查数据目录、映射文件、政策版本、最近一次审查时间。
 5. **出口**：真实标注集可跑出报告；审计日志可追溯一次完整审查；健康检查能指出缺失项。
+6. **完成证据（2026-11-29）**：`eval/real-dataset.ts` 解析 `cases.csv`（claim_id、anomaly_type、expected_conclusion、annotator、annotated_at），按 claim 取最新 Trace 计算检出率、误报率、证据覆盖率、证据不足率与越权拦截数；`eval/real-gate.ts` 阈值可配置；`cli/eval-real.ts` 写 `eval-real-report.json` 并标注 `dataset: real-anonymized`；`audit/audit-log.ts` 写 `audit/events.jsonl`，5 MiB 轮转，接入 review、approval、decision；`cli/finance-health.ts` 检查数据目录、映射、归一化文件、Trace、审计、政策版本、导入报告与 POSIX 权限；test audit 2、real-eval 4、health 2；finance 205 pass；包级 305 pass。真实客户脱敏标注集尚未提供，样例为合成数据。
 
 ### 12.8 P5：打包与交付
 
@@ -716,6 +717,6 @@ P0 工程基线（版本控制 + 密钥约定）
 | P1 真实数据接入 | 已完成 | 2026-11-29 | `connectors/csv-connector.ts`；`cli/import-expense-data.ts`；映射 v2 六类 + `amountUnit` + `dateOffset`；`import-sample` 6 份 CSV；报告 total=13 success=13 bad=0；坏行行号断言；typecheck 通过；finance 181 pass；包级 281 pass |
 | P2 审批工作台 | 已完成 | 2026-11-29 | `review/workbench.ts`；三个 finance 通道；`FinanceWorkbenchDialog`；approve+deny 同一 Trace；path-like reviewId 被拒；typecheck 通过；finance 186 pass；renderer build 通过 |
 | P3 安全与隔离 | 已完成 | 2026-11-29 | `security/paths.ts`；`security/untrusted-content.ts`；`security/permissions.ts`；Trace 读写守卫；SKILL/系统提示 Untrusted Content；坏行脱敏；security.test.ts 9 pass；finance 197 pass |
-| P4 评测与监控 | 未开始 | — | — |
+| P4 评测与监控 | 已完成 | 2026-11-29 | `eval/real-dataset.ts`；`eval/real-gate.ts`；`cli/eval-real.ts`；`audit/audit-log.ts`；`cli/finance-health.ts`；audit 2 + real-eval 4 + health 2；finance 205 pass；包级 305 pass；真实客户标注集待提供 |
 | P5 打包与交付 | 未开始 | — | — |
 | P6 试点与上线验收 | 未开始 | — | — |

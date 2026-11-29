@@ -14,7 +14,7 @@ import { runChecks, SUPPORTED_CHECK_NAMES } from '../review/verdict.ts';
 import type { SupportedCheckName } from '../review/verdict.ts';
 import { FINANCE_ACTION_POLICY } from '../permission/action-policy.ts';
 
-const ANOMALY_TYPES = [
+export const ANOMALY_TYPES = [
   'duplicate',
   'split',
   'fake_invoice',
