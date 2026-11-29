@@ -74,6 +74,8 @@ export const ConfigValidateSchema = z.object({
 
 export const SkillValidateSchema = z.object({
   skillSlug: z.string().describe('The slug of the skill to validate'),
+  agl: z.boolean().optional().describe('Validate AGL structure in the skill content'),
+  strict: z.boolean().optional().describe('Enable strict AGL warnings'),
 });
 
 export const MermaidValidateSchema = z.object({

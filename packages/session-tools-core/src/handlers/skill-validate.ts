@@ -23,6 +23,117 @@ import {
 
 export interface SkillValidateArgs {
   skillSlug: string;
+  agl?: boolean;
+  strict?: boolean;
+}
+
+type AglLanguage = 'zh' | 'en' | 'mixed';
+
+interface AglHeading {
+  level: number;
+  text: string;
+}
+
+interface AglValidationOutcome {
+  valid: boolean;
+  language: AglLanguage;
+  errors: string[];
+  warnings: string[];
+}
+
+const AGL_REQUIRED_SECTIONS = {
+  zh: ['问题概述', '所需工具与资源', '分步骤指令'],
+  en: ['Problem Overview', 'Required Tools and Resources', 'Step-by-Step Instructions'],
+} as const;
+
+function stripFrontmatter(content: string): string {
+  const normalizedContent = content.replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+  const frontmatterMatch = normalizedContent.match(/^---\n[\s\S]*?\n---\n/);
+  return frontmatterMatch
+    ? normalizedContent.slice(frontmatterMatch[0].length)
+    : normalizedContent;
+}
+
+function extractMarkdownHeadings(content: string): AglHeading[] {
+  const headings: AglHeading[] = [];
+  let insideCodeBlock = false;
+  for (const line of content.split('\n')) {
+    const trimmedLine = line.trim();
+    if (trimmedLine.startsWith('```')) {
+      insideCodeBlock = !insideCodeBlock;
+      continue;
+    }
+    if (insideCodeBlock) {
+      continue;
+    }
+    const headingMatch = trimmedLine.match(/^(#{1,6})\s+(.+)$/);
+    if (headingMatch) {
+      headings.push({
+        level: headingMatch[1]?.length ?? 0,
+        text: headingMatch[2]?.trim() ?? '',
+      });
+    }
+  }
+  return headings;
+}
+
+function stripLeadingNumber(text: string): string {
+  return text.replace(/^\d+([.\d]*)\s+/, '');
+}
+
+function validateAglStructure(content: string, strict: boolean): AglValidationOutcome {
+  const body = stripFrontmatter(content);
+  const headings = extractMarkdownHeadings(body);
+  const levelOneTexts = headings
+    .filter(heading => heading.level === 1)
+    .map(heading => stripLeadingNumber(heading.text).toLowerCase());
+  const hasChineseSections = levelOneTexts.some(text =>
+    AGL_REQUIRED_SECTIONS.zh.some(section => text.includes(section.toLowerCase())),
+  );
+  const hasEnglishSections = levelOneTexts.some(text =>
+    AGL_REQUIRED_SECTIONS.en.some(section => text.includes(section.toLowerCase())),
+  );
+  const language: AglLanguage =
+    hasChineseSections && hasEnglishSections
+      ? 'mixed'
+      : hasEnglishSections
+        ? 'en'
+        : 'zh';
+  const requiredSections =
+    language === 'en'
+      ? AGL_REQUIRED_SECTIONS.en
+      : language === 'zh'
+        ? AGL_REQUIRED_SECTIONS.zh
+        : [...AGL_REQUIRED_SECTIONS.zh, ...AGL_REQUIRED_SECTIONS.en];
+  const errors = requiredSections
+    .filter(section => !levelOneTexts.some(text => text.includes(section.toLowerCase())))
+    .map(section => `Missing required AGL section: "${section}"`);
+  const warnings: string[] = [];
+  if (strict) {
+    const bodyText = body.toLowerCase();
+    if (!bodyText.includes('acceptance') && !bodyText.includes('验收')) {
+      warnings.push('No acceptance criteria found (recommended in strict mode)');
+    }
+  }
+  return { valid: errors.length === 0, language, errors, warnings };
+}
+
+function formatAglValidation(outcome: AglValidationOutcome): string {
+  const languageLabel =
+    outcome.language === 'zh' ? 'Chinese' : outcome.language === 'en' ? 'English' : 'Mixed';
+  const lines = [
+    outcome.valid ? `AGL structure valid (${languageLabel})` : 'AGL structure invalid',
+  ];
+  for (const error of outcome.errors) {
+    lines.push(`- ${error}`);
+  }
+  if (outcome.warnings.length > 0) {
+    lines.push('AGL Warnings');
+    for (const warning of outcome.warnings) {
+      lines.push(`- ${warning}`);
+    }
+  }
+  return lines.join('\n');
 }
 
 /**
@@ -70,7 +181,7 @@ export async function handleSkillValidate(
   ctx: SessionToolContext,
   args: SkillValidateArgs
 ): Promise<ToolResult> {
-  const { skillSlug } = args;
+  const { skillSlug, agl = false, strict = false } = args;
 
   // Validate slug format first
   const slugResult = validateSlug(skillSlug);
@@ -123,9 +234,11 @@ export async function handleSkillValidate(
     warnings.push('Note: Project-level skills (.agents/skills/) were not checked — working directory could not be resolved.');
   }
   const warningText = warnings.length > 0 ? '\n\n' + warnings.join('\n') : '';
+  const aglOutcome = agl && result.valid ? validateAglStructure(content, strict) : null;
+  const aglText = aglOutcome ? `\n\n${formatAglValidation(aglOutcome)}` : '';
 
   return {
-    content: [{ type: 'text', text: `${tierInfo}\n\n${formatted}${warningText}` }],
-    isError: !result.valid, // warnings don't make it an error
+    content: [{ type: 'text', text: `${tierInfo}\n\n${formatted}${warningText}${aglText}` }],
+    isError: !result.valid || (aglOutcome !== null && !aglOutcome.valid),
   };
 }
