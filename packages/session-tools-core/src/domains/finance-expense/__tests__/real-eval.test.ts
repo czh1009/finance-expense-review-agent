@@ -48,7 +48,7 @@ function rewriteTraceConclusion(
   overall: 'pass' | 'fail' | 'insufficient_evidence',
   anomalyCandidates: string[],
 ): void {
-  const tracePath = join(workspacePath, 'data', 'reviews', `${reviewId}.json`);
+  const tracePath = join(workspacePath, 'data', 'finance', 'reviews', `${reviewId}.json`);
   const trace = JSON.parse(readFileSync(tracePath, 'utf8')) as {
     conclusion: Record<string, unknown>;
     checks: unknown[];

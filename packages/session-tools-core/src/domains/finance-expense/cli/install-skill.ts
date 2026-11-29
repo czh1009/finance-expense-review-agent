@@ -29,7 +29,9 @@ export function installFinanceSkill(
   options: InstallFinanceSkillOptions,
 ): InstallFinanceSkillResult {
   const skillSourcePath =
-    options.skillSourcePath ?? join(import.meta.dir, '..', 'skill', 'SKILL.md');
+    options.skillSourcePath ??
+    process.env.CRAFT_FINANCE_SKILL_PATH ??
+    join(import.meta.dir, '..', 'skill', 'SKILL.md');
   const targetPath = join(options.workspacePath, 'skills', FINANCE_SKILL_SLUG, 'SKILL.md');
 
   let skillContent: string;

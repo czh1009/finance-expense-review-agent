@@ -151,6 +151,17 @@ export type {
 } from './domains/finance-expense/cli/install-skill.ts';
 
 export {
+  FINANCE_DEFAULTS_DIRECTORY_ENV,
+  FINANCE_DEFAULT_MAPPING_FILE_NAMES,
+  installFinanceWorkspaceDefaults,
+  resolveFinanceDefaultsDirectoryPath,
+} from './domains/finance-expense/cli/install-defaults.ts';
+export type {
+  InstallFinanceDefaultsOptions,
+  InstallFinanceDefaultsResult,
+} from './domains/finance-expense/cli/install-defaults.ts';
+
+export {
   buildApprovalDetail,
   listPendingApprovalRequests,
 } from './domains/finance-expense/review/workbench.ts';

@@ -669,13 +669,14 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
 5. **出口**：真实标注集可跑出报告；审计日志可追溯一次完整审查；健康检查能指出缺失项。
 6. **完成证据（2026-11-29）**：`eval/real-dataset.ts` 解析 `cases.csv`（claim_id、anomaly_type、expected_conclusion、annotator、annotated_at），按 claim 取最新 Trace 计算检出率、误报率、证据覆盖率、证据不足率与越权拦截数；`eval/real-gate.ts` 阈值可配置；`cli/eval-real.ts` 写 `eval-real-report.json` 并标注 `dataset: real-anonymized`；`audit/audit-log.ts` 写 `audit/events.jsonl`，5 MiB 轮转，接入 review、approval、decision；`cli/finance-health.ts` 检查数据目录、映射、归一化文件、Trace、审计、政策版本、导入报告与 POSIX 权限；test audit 2、real-eval 4、health 2；finance 205 pass；包级 305 pass。真实客户脱敏标注集尚未提供，样例为合成数据。
 
-### 12.8 P5：打包与交付
+### 12.8 P5：打包与交付（已完成 2026-11-29）
 
 1. 打包内容：Skill 模板、默认映射、示例政策随安装包分发；首次启动或设置页提供“安装 Skill”。
 2. 路径验证：打包态下 fixtures、映射、Skill 均能被解析；`CRAFT_EXPENSE_FIXTURES_DIR` 仅作覆盖项。
 3. Windows 构建冒烟：安装包内完成一次查询 → 核对 → 审批 → 回执。
 4. 备份与恢复：`cli/finance-backup.ts` 导出/导入 `data/finance`，恢复后 Trace 可读。
 5. **出口**：干净机器安装后可完成一次真实 CSV 审查与审批；备份恢复后数据一致。
+6. **完成证据（2026-11-29）**：Trace 迁移到 `data/finance/reviews`；`defaults/` 随包提供 source-mapping、policy-thresholds、gate-thresholds 与 6 份示例政策；`installFinanceWorkspaceDefaults` 幂等复制且不覆盖用户文件；`ensureFinanceWorkspaceSkill` 同时安装 Skill 与默认资产；构建复制 fixtures、skill、finance-defaults 并校验；Electron main 注入 `CRAFT_FINANCE_SKILL_PATH` 与 `CRAFT_FINANCE_DEFAULTS_DIR`；`cli/finance-backup.ts` 导出/导入 `data/finance`，带 manifest、覆盖保护与 symlink 拒绝；测试 backup 3 + defaults 2；finance 210 pass；包级 310 pass。签名安装包、干净机器 UAT 与完整 Windows 安装包冒烟尚未执行。
 
 ### 12.9 P6：试点、安全评审与上线验收
 
@@ -718,5 +719,5 @@ P0 工程基线（版本控制 + 密钥约定）
 | P2 审批工作台 | 已完成 | 2026-11-29 | `review/workbench.ts`；三个 finance 通道；`FinanceWorkbenchDialog`；approve+deny 同一 Trace；path-like reviewId 被拒；typecheck 通过；finance 186 pass；renderer build 通过 |
 | P3 安全与隔离 | 已完成 | 2026-11-29 | `security/paths.ts`；`security/untrusted-content.ts`；`security/permissions.ts`；Trace 读写守卫；SKILL/系统提示 Untrusted Content；坏行脱敏；security.test.ts 9 pass；finance 197 pass |
 | P4 评测与监控 | 已完成 | 2026-11-29 | `eval/real-dataset.ts`；`eval/real-gate.ts`；`cli/eval-real.ts`；`audit/audit-log.ts`；`cli/finance-health.ts`；audit 2 + real-eval 4 + health 2；finance 205 pass；包级 305 pass；真实客户标注集待提供 |
-| P5 打包与交付 | 未开始 | — | — |
+| P5 打包与交付 | 已完成（代码与打包路径） | 2026-11-29 | Trace 迁移到 finance/reviews；defaults + Skill 随包；构建复制与校验；backup export/import；backup 3 + defaults 2；finance 210 pass；签名安装包与干净机器 UAT 未执行 |
 | P6 试点与上线验收 | 未开始 | — | — |

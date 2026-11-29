@@ -41,7 +41,7 @@ function readStructuredResult(toolResult: ToolResult): Record<string, unknown> {
 }
 
 function readTraceFile(reviewId: string) {
-  const traceFilePath = join(workspacePath, 'data', 'reviews', `${reviewId}.json`);
+  const traceFilePath = join(workspacePath, 'data', 'finance', 'reviews', `${reviewId}.json`);
   return JSON.parse(readFileSync(traceFilePath, 'utf8'));
 }
 

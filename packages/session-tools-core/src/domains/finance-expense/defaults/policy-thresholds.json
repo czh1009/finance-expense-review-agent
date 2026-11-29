@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "amountToleranceMinor": 0,
+  "poExemptionAllowed": false,
+  "approvalAmountThresholdMinor": 100000,
+  "splitOrderSingleThresholdMinor": 50000,
+  "splitOrderAggregateThresholdMinor": 90000
+}

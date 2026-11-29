@@ -171,8 +171,8 @@ describe('finance path isolation', () => {
   it('blocks a review directory symlink escape', async () => {
     const workspacePath = buildTemporaryDirectory('finance-security-workspace-');
     const outsideDirectoryPath = buildTemporaryDirectory('finance-security-outside-');
-    mkdirSync(join(workspacePath, 'data'), { recursive: true });
-    const reviewDirectoryPath = join(workspacePath, 'data', 'reviews');
+    mkdirSync(join(workspacePath, 'data', 'finance'), { recursive: true });
+    const reviewDirectoryPath = join(workspacePath, 'data', 'finance', 'reviews');
     try {
       symlinkSync(
         outsideDirectoryPath,
@@ -238,7 +238,7 @@ describe('prompt injection containment', () => {
     const structuredCheckResult = readStructuredResult(checkResult);
     const reviewId = structuredCheckResult.review_id as string;
     const trace = JSON.parse(
-      readFileSync(join(workspacePath, 'data', 'reviews', `${reviewId}.json`), 'utf8'),
+      readFileSync(join(workspacePath, 'data', 'finance', 'reviews', `${reviewId}.json`), 'utf8'),
     ) as {
       decisions: unknown[];
       approval_requests: unknown[];

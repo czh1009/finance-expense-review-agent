@@ -143,7 +143,7 @@ function checkReviews(
   currentTime: Date,
   staleMilliseconds: number,
 ): FinanceHealthCheck {
-  const reviewDirectoryPath = join(workspacePath, 'data', 'reviews');
+  const reviewDirectoryPath = join(workspacePath, 'data', 'finance', 'reviews');
   if (!existsSync(reviewDirectoryPath)) {
     return {
       name: 'review_traces',

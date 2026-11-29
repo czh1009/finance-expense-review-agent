@@ -44,6 +44,14 @@ export const FINANCE_FIXTURE_FILE_NAMES = [
   'travels.json',
 ] as const;
 
+export const FINANCE_DEFAULT_MAPPING_FILE_NAMES = [
+  'source-mapping.json',
+  'policy-thresholds.json',
+  'gate-thresholds.json',
+] as const;
+
+export const FINANCE_DEFAULTS_DIRECTORY_NAME = 'finance-defaults';
+
 /**
  * uv version to bundle with the app.
  * Update this when upgrading uv. Check latest at: https://github.com/astral-sh/uv/releases
@@ -543,6 +551,45 @@ export function copyFinanceFixtures(config: BuildConfig): void {
   for (const fileName of FINANCE_FIXTURE_FILE_NAMES) {
     copyFileSync(join(fixturesSource, fileName), join(fixturesDest, fileName));
   }
+
+  const skillSource = join(
+    rootDir,
+    'packages',
+    'session-tools-core',
+    'src',
+    'domains',
+    'finance-expense',
+    'skill',
+    'SKILL.md',
+  );
+  const skillDest = join(electronDir, 'resources', 'session-mcp-server', 'skill', 'SKILL.md');
+  if (!existsSync(skillSource)) {
+    throw new Error(`Finance skill missing at ${skillSource}`);
+  }
+  mkdirSync(dirname(skillDest), { recursive: true });
+  copyFileSync(skillSource, skillDest);
+
+  const defaultsSource = join(
+    rootDir,
+    'packages',
+    'session-tools-core',
+    'src',
+    'domains',
+    'finance-expense',
+    'defaults',
+  );
+  for (const mappingFileName of FINANCE_DEFAULT_MAPPING_FILE_NAMES) {
+    if (!existsSync(join(defaultsSource, mappingFileName))) {
+      throw new Error(`Finance default mapping missing at ${join(defaultsSource, mappingFileName)}`);
+    }
+  }
+  const defaultsDest = join(
+    electronDir,
+    'resources',
+    'session-mcp-server',
+    FINANCE_DEFAULTS_DIRECTORY_NAME,
+  );
+  cpSync(defaultsSource, defaultsDest, { recursive: true });
 }
 
 /**
@@ -699,6 +746,34 @@ export function verifyMcpServersExist(config: BuildConfig): void {
     throw new Error(
       `Finance fixtures not packaged at ${fixturesPath}: ${missingFixtures.join(', ')}`,
     );
+  }
+
+  const skillPath = join(electronDir, 'resources', 'session-mcp-server', 'skill', 'SKILL.md');
+  if (!existsSync(skillPath)) {
+    throw new Error(`Finance skill not packaged at ${skillPath}`);
+  }
+
+  const defaultsPath = join(
+    electronDir,
+    'resources',
+    'session-mcp-server',
+    FINANCE_DEFAULTS_DIRECTORY_NAME,
+  );
+  const missingDefaultMappings = FINANCE_DEFAULT_MAPPING_FILE_NAMES.filter(
+    fileName => !existsSync(join(defaultsPath, fileName)),
+  );
+  if (missingDefaultMappings.length > 0) {
+    throw new Error(
+      `Finance default mappings not packaged at ${defaultsPath}: ${missingDefaultMappings.join(', ')}`,
+    );
+  }
+
+  const policiesPath = join(defaultsPath, 'policies');
+  const policyFileNames = existsSync(policiesPath)
+    ? readdirSync(policiesPath).filter(fileName => fileName.endsWith('.md'))
+    : [];
+  if (policyFileNames.length === 0) {
+    throw new Error(`Finance example policies not packaged at ${policiesPath}`);
   }
 }
 

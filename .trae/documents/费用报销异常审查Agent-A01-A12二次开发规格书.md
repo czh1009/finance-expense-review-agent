@@ -265,7 +265,7 @@ export interface FinanceActionPolicy {
 - 导入报告固定写 `<workspace>/data/finance/validation-report.json`，包含总行数、成功数、坏行号与原因、缺失列、缺失文件与跨表关联错误。
 - 审计事件固定写 `<workspace>/data/finance/audit/events.jsonl`；超过 5 MiB 时轮转。
 - `eval:real` 报告固定写 `<workspace>/data/finance/eval-real-report.json`，标注 `dataset: real-anonymized`。
-- 当前 `ReviewTrace` 实现写 `<workspace>/data/reviews`；P5 备份必须覆盖该实际路径，或先迁移到 `data/finance/reviews`。
+- `ReviewTrace` 固定写 `<workspace>/data/finance/reviews`；备份与恢复以 `data/finance` 为单位。
 - 所有路径必须位于工作区内；拒绝 `..`、绝对路径与符号链接逃逸。
 - 目录与配置样例见 `examples/finance-workspace/`。
 - 密钥只来自环境变量；不得写入六个数据目录，也不得进入 Trace。
@@ -878,7 +878,7 @@ export const ExpenseReviewActionSchema = z.object({
 | P2 审批工作台 | 已完成 | 生产化 | 2026-11-29 | `review/workbench.ts` 待审批列表与 Trace 详情；`finance:listPendingApprovals` / `finance:getApprovalDetail` / `finance:recordReviewDecision`；`FinanceWorkbenchDialog` 从 TopBar 打开，支持列表、检查、证据、政策引用、approve/deny；`finance.test.ts` approve+deny 同一 Trace；path-like reviewId 被拒；shared/server-core/session-tools-core/electron typecheck 通过；renderer build 通过；finance 186 pass；server-core RPC 19 pass；routing/channel-map/registration 12 pass |
 | P3 安全与隔离 | 已完成 | 生产化 | 2026-11-29 | `security/paths.ts` 路径守卫：导入源文件仅允许相对文件名并限制在 source 目录；mapping 必须在 workspace `data/finance/mappings`；raw/normalized/report 写入前检查逃逸；Trace 读写限制在 workspace 内。`security/untrusted-content.ts` 为 10 个只读工具加 `content_trust=untrusted_data` 与提示；SKILL.md 与系统提示新增 Untrusted Content；坏行原因不再回显原始金额/日期/币种；POSIX 数据目录 0700，Windows 跳过；security.test.ts 9 pass 覆盖路径、注入、密钥、越权；finance 197 pass；typecheck 通过 |
 | P4 评测与监控 | 已完成 | 生产化 | 2026-11-29 | `eval/real-dataset.ts` 解析 `cases.csv` 并对比最新 Trace；`eval/real-gate.ts` 可配置阈值；`cli/eval-real.ts` 写 `eval-real-report.json`（`dataset: real-anonymized`）；`audit/audit-log.ts` 写 `audit/events.jsonl`，超 5 MiB 轮转，已接入 review_started / review_finished / review_failed / approval_requested / decision_recorded；`cli/finance-health.ts` 检查数据目录、映射、归一化文件、Trace、审计、政策版本、导入报告与 POSIX 权限；测试 audit 2 + real-eval 4 + health 2；finance 205 pass；包级 305 pass；typecheck 通过。真实客户标注集尚未提供，样例为合成数据 |
-| P5 打包与交付 | 未开始 | 生产化 | — | 规划 §12.8：Skill/映射随包、安装包冒烟、备份恢复 |
+| P5 打包与交付 | 已完成 | 生产化 | 2026-11-29 | Trace 迁移到 `data/finance/reviews`；`defaults/` 内置映射、阈值与示例政策；`installFinanceWorkspaceDefaults` 幂等安装；`ensureFinanceWorkspaceSkill` 同时安装 Skill 与默认资产；构建复制 fixtures/skill/finance-defaults 并校验；Electron main 注入 `CRAFT_FINANCE_SKILL_PATH` / `CRAFT_FINANCE_DEFAULTS_DIR`；`cli/finance-backup.ts` 导出/导入 `data/finance`，manifest、覆盖保护、symlink 拒绝；backup 3 + defaults 2 测试；finance 210 pass；包级 310 pass；打包复制模拟 4 项必需文件存在。签名安装包与干净机器 UAT 未执行 |
 | P6 试点与上线验收 | 未开始 | 生产化 | — | 规划 §12.9：试点、安全评审、UAT、Go/No-Go |
 
 ---

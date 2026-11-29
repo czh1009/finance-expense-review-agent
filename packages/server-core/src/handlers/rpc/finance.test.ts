@@ -42,7 +42,7 @@ async function createPendingApprovalRequest() {
 }
 
 function readTraceFile(reviewId: string) {
-  const traceFilePath = join(workspacePath, 'data', 'reviews', `${reviewId}.json`)
+  const traceFilePath = join(workspacePath, 'data', 'finance', 'reviews', `${reviewId}.json`)
   return JSON.parse(readFileSync(traceFilePath, 'utf8'))
 }
 

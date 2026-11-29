@@ -1,0 +1,91 @@
+{
+  "version": 2,
+  "listDelimiter": ";",
+  "dateOffset": "+08:00",
+  "claims": {
+    "file": "claims.csv",
+    "amountUnit": "major",
+    "columns": {
+      "claim_id": "报销单号",
+      "employee_id": "员工编号",
+      "project_id": "项目编号",
+      "cost_center": "成本中心",
+      "amount_minor": "金额(元)",
+      "currency": "币种",
+      "tax_included": "含税",
+      "tax_amount_minor": "税额(分)",
+      "submitted_at": "提交时间",
+      "expense_date": "费用日期",
+      "invoice_nos": "发票号",
+      "contract_id": "合同号",
+      "po_id": "采购单号",
+      "travel_id": "差旅单号",
+      "approval_chain": "审批链"
+    }
+  },
+  "invoices": {
+    "file": "invoices.csv",
+    "amountUnit": "minor",
+    "columns": {
+      "invoice_no": "发票号码",
+      "issuer_tax_id": "销方税号",
+      "buyer_tax_id": "购方税号",
+      "amount_minor": "价税合计(分)",
+      "currency": "币种",
+      "tax_included": "含税",
+      "tax_amount_minor": "税额(分)",
+      "issued_at": "开票日期",
+      "item_summary": "货物或服务名称"
+    }
+  },
+  "contracts": {
+    "file": "contracts.csv",
+    "amountUnit": "major",
+    "columns": {
+      "contract_id": "合同编号",
+      "project_id": "项目编号",
+      "supplier_id": "供应商编号",
+      "amount_minor": "合同金额(元)",
+      "currency": "币种",
+      "effective_from": "生效日期",
+      "effective_to": "失效日期"
+    }
+  },
+  "purchase_orders": {
+    "file": "purchase-orders.csv",
+    "amountUnit": "major",
+    "columns": {
+      "po_id": "采购单号",
+      "project_id": "项目编号",
+      "supplier_id": "供应商编号",
+      "amount_minor": "采购金额(元)",
+      "currency": "币种",
+      "ordered_at": "下单日期"
+    }
+  },
+  "travels": {
+    "file": "travels.csv",
+    "amountUnit": "major",
+    "columns": {
+      "travel_id": "差旅单号",
+      "employee_id": "员工编号",
+      "project_id": "项目编号",
+      "destination": "目的地",
+      "departed_at": "出发时间",
+      "returned_at": "返回时间",
+      "amount_minor": "金额(元)",
+      "currency": "币种"
+    }
+  },
+  "policies": {
+    "file": "policies.csv",
+    "columns": {
+      "clause_id": "条款编号",
+      "version": "版本",
+      "title": "标题",
+      "clause_text": "条款正文",
+      "effective_from": "生效日期",
+      "effective_to": "失效日期"
+    }
+  }
+}

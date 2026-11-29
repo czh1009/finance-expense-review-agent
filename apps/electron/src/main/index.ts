@@ -167,6 +167,20 @@ if (isDebugMode) {
     process.env.CRAFT_EXPENSE_FIXTURES_DIR = financeFixturesDir
   }
 
+  const financeSkillPath = app.isPackaged
+    ? join(resourcesBase, 'resources', 'session-mcp-server', 'skill', 'SKILL.md')
+    : join(process.cwd(), 'packages', 'session-tools-core', 'src', 'domains', 'finance-expense', 'skill', 'SKILL.md')
+  if (existsSync(financeSkillPath)) {
+    process.env.CRAFT_FINANCE_SKILL_PATH = financeSkillPath
+  }
+
+  const financeDefaultsDir = app.isPackaged
+    ? join(resourcesBase, 'resources', 'session-mcp-server', 'finance-defaults')
+    : join(process.cwd(), 'packages', 'session-tools-core', 'src', 'domains', 'finance-expense', 'defaults')
+  if (existsSync(financeDefaultsDir)) {
+    process.env.CRAFT_FINANCE_DEFAULTS_DIR = financeDefaultsDir
+  }
+
   process.env.CRAFT_UV = bundledUvExists ? uvBinary : (fallbackUv ?? uvBinary)
 
   // Bun runtime (packaged builds should prefer bundled runtime over PATH)

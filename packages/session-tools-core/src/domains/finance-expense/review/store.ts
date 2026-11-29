@@ -16,7 +16,7 @@ import type {
 
 export function resolveReviewDirectoryPath(ctx: SessionToolContext): string {
   const dataDirectoryPath = ctx.dataPath ?? join(ctx.workspacePath, 'data');
-  return join(dataDirectoryPath, 'reviews');
+  return join(dataDirectoryPath, 'finance', 'reviews');
 }
 
 export function buildReviewId(claimId: string, startedAt: string): string {

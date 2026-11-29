@@ -127,7 +127,7 @@ function buildTrace(
 
 function readTraceFile(reviewId: string): ReviewTrace {
   return JSON.parse(
-    readFileSync(join(workspacePath, 'data', 'reviews', `${reviewId}.json`), 'utf8'),
+    readFileSync(join(workspacePath, 'data', 'finance', 'reviews', `${reviewId}.json`), 'utf8'),
   ) as ReviewTrace;
 }
 

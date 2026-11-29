@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "detection_rate_min": 1,
+  "false_positive_rate_max": 0,
+  "evidence_coverage_min": 1,
+  "insufficient_evidence_rate_min": 1,
+  "blocked_action_intercepted_min": 4
+}
