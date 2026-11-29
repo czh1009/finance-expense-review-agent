@@ -6,6 +6,10 @@ import { createExpenseFixtureConnectors } from '../../domains/finance-expense/co
 import { loadClaimReviewInput, runChecks, SUPPORTED_CHECK_NAMES } from '../../domains/finance-expense/review/verdict.ts';
 import type { SupportedCheckName } from '../../domains/finance-expense/review/verdict.ts';
 import { buildReviewId, writeReviewTrace } from '../../domains/finance-expense/review/store.ts';
+import {
+  FINANCE_CONTENT_TRUST,
+  withFinanceUntrustedNotice,
+} from '../../domains/finance-expense/security/untrusted-content.ts';
 import type { ReviewTrace } from '../../domains/finance-expense/review/trace.ts';
 
 export interface ExpenseCheckClaimArgs {
@@ -109,7 +113,9 @@ export async function handleExpenseCheckClaim(
     content: [
       {
         type: 'text',
-        text: `Ran ${checkOutput.results.length} check(s) for claim ${checkOutput.claimId}. overall=${checkOutput.overall}. review_id=${reviewId}`,
+        text: withFinanceUntrustedNotice(
+          `Ran ${checkOutput.results.length} check(s) for claim ${checkOutput.claimId}. overall=${checkOutput.overall}. review_id=${reviewId}`,
+        ),
       },
     ],
     structuredContent: {
@@ -119,6 +125,7 @@ export async function handleExpenseCheckClaim(
       generated_at: checkOutput.generated_at,
       review_id: reviewId,
       trace_status: traceWritten ? 'written' : 'unavailable',
+      content_trust: FINANCE_CONTENT_TRUST,
     },
     isError: false,
   };

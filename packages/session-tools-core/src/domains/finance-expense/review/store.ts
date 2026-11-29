@@ -1,6 +1,11 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SessionToolContext } from '../../../context.ts';
+import {
+  isPathWithinDirectory,
+  isPathWithinDirectoryForCreation,
+} from '../../../runtime/path-security.ts';
+import { ensurePrivateDirectory } from '../security/permissions.ts';
 import { ReviewTraceSchema } from './trace.ts';
 import type {
   ReviewTrace,
@@ -26,11 +31,13 @@ export function writeReviewTrace(ctx: SessionToolContext, trace: ReviewTrace): b
   }
 
   const reviewDirectoryPath = resolveReviewDirectoryPath(ctx);
+  const traceFilePath = join(reviewDirectoryPath, `${parsedTrace.data.review_id}.json`);
+  if (!isPathWithinDirectoryForCreation(traceFilePath, ctx.workspacePath)) {
+    return false;
+  }
   mkdirSync(reviewDirectoryPath, { recursive: true });
-  ctx.fs.writeFile(
-    join(reviewDirectoryPath, `${parsedTrace.data.review_id}.json`),
-    JSON.stringify(parsedTrace.data, null, 2),
-  );
+  ensurePrivateDirectory(reviewDirectoryPath);
+  ctx.fs.writeFile(traceFilePath, JSON.stringify(parsedTrace.data, null, 2));
   return true;
 }
 
@@ -39,6 +46,9 @@ export function readReviewTrace(
   reviewId: string,
 ): ReviewTrace | null {
   const traceFilePath = join(resolveReviewDirectoryPath(ctx), `${reviewId}.json`);
+  if (!isPathWithinDirectory(traceFilePath, ctx.workspacePath)) {
+    return null;
+  }
   if (!ctx.fs.exists(traceFilePath)) {
     return null;
   }
@@ -75,7 +85,10 @@ export function findLatestReviewTraceForClaim(
   claimId: string,
 ): ReviewTrace | null {
   const reviewDirectoryPath = resolveReviewDirectoryPath(ctx);
-  if (!ctx.fs.exists(reviewDirectoryPath)) {
+  if (
+    !ctx.fs.exists(reviewDirectoryPath) ||
+    !isPathWithinDirectory(reviewDirectoryPath, ctx.workspacePath)
+  ) {
     return null;
   }
 

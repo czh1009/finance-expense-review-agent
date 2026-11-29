@@ -3,6 +3,10 @@ import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
 import { createExpenseFixtureConnectors } from '../../domains/finance-expense/connectors/index.ts';
 import type { QuerySpec } from '../../domains/finance-expense/connectors/types.ts';
+import {
+  FINANCE_CONTENT_TRUST,
+  withFinanceUntrustedNotice,
+} from '../../domains/finance-expense/security/untrusted-content.ts';
 
 export interface ExpenseQueryTravelArgs {
   travelId?: string;
@@ -73,7 +77,9 @@ export async function handleExpenseQueryTravel(
     content: [
       {
         type: 'text',
-        text: `Read ${pageResult.items.length} travel record(s). retrieval_status=${pageResult.retrieval_status}`,
+        text: withFinanceUntrustedNotice(
+          `Read ${pageResult.items.length} travel record(s). retrieval_status=${pageResult.retrieval_status}`,
+        ),
       },
     ],
     structuredContent: {
@@ -81,6 +87,7 @@ export async function handleExpenseQueryTravel(
       nextCursor: pageResult.nextCursor,
       retrieval_status: pageResult.retrieval_status,
       source_system: 'travel',
+      content_trust: FINANCE_CONTENT_TRUST,
     },
     isError: false,
   };

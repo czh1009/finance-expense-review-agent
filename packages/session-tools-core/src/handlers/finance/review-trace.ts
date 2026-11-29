@@ -3,6 +3,10 @@ import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
 import { readReviewTrace, writeReviewerResult } from '../../domains/finance-expense/review/store.ts';
 import { reviewTrace } from '../../domains/finance-expense/review/reviewer.ts';
+import {
+  FINANCE_CONTENT_TRUST,
+  withFinanceUntrustedNotice,
+} from '../../domains/finance-expense/security/untrusted-content.ts';
 
 export interface ExpenseReviewTraceArgs {
   reviewId: string;
@@ -42,7 +46,9 @@ export async function handleExpenseReviewTrace(
     content: [
       {
         type: 'text',
-        text: `Reviewer verdict=${reviewerOutput.verdict} for review ${args.reviewId}. The result is written to the trace.`,
+        text: withFinanceUntrustedNotice(
+          `Reviewer verdict=${reviewerOutput.verdict} for review ${args.reviewId}. The result is written to the trace.`,
+        ),
       },
     ],
     structuredContent: {
@@ -51,6 +57,7 @@ export async function handleExpenseReviewTrace(
       reviewer: updatedTrace.reviewer,
       asymmetric_evidence: reviewerOutput.asymmetric_evidence,
       trace_status: 'written',
+      content_trust: FINANCE_CONTENT_TRUST,
     },
     isError: false,
   };

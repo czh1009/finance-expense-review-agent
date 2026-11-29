@@ -2,6 +2,10 @@ import type { SessionToolContext } from '../../context.ts';
 import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
 import { lookupPolicy } from '../../domains/finance-expense/knowledge/policy-library.ts';
+import {
+  FINANCE_CONTENT_TRUST,
+  withFinanceUntrustedNotice,
+} from '../../domains/finance-expense/security/untrusted-content.ts';
 
 export interface ExpenseLookupPolicyArgs {
   query: string;
@@ -45,7 +49,9 @@ export async function handleExpenseLookupPolicy(
     content: [
       {
         type: 'text',
-        text: `Found ${policyHits.length} policy clause(s) for "${args.query}". Each hit includes clause_id and version.`,
+        text: withFinanceUntrustedNotice(
+          `Found ${policyHits.length} policy clause(s) for "${args.query}". Each hit includes clause_id and version.`,
+        ),
       },
     ],
     structuredContent: {
@@ -53,6 +59,7 @@ export async function handleExpenseLookupPolicy(
       items: limitedHits,
       total: policyHits.length,
       dataset: 'synthetic',
+      content_trust: FINANCE_CONTENT_TRUST,
     },
     isError: false,
   };

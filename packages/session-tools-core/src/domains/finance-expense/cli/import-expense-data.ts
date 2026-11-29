@@ -8,6 +8,13 @@ import {
 import { basename, join, resolve } from 'node:path';
 import { readCliArgument } from './check-claim.ts';
 import {
+  assertExistingDirectory,
+  assertPathWithinBase,
+  assertPathWithinBaseForCreation,
+  resolveFinanceWorkspacePaths,
+} from '../security/paths.ts';
+import { ensurePrivateDirectory } from '../security/permissions.ts';
+import {
   EXPENSE_DOCUMENT_TYPES,
   importCsvExpenseData,
   parseSourceMapping,
@@ -120,7 +127,17 @@ export function runImportExpenseDataCli(
   const currentTime = options.readCurrentTime?.() ?? new Date();
   const sourceDirectoryPath = resolve(options.sourceDirectoryPath);
   const workspacePath = resolve(options.workspacePath);
+  assertExistingDirectory(workspacePath, 'workspace');
+  assertExistingDirectory(sourceDirectoryPath, 'source directory');
+
+  const financePaths = resolveFinanceWorkspacePaths(workspacePath);
   const mappingFilePath = resolveSourceMappingPath(workspacePath, options.mappingFilePath);
+  assertPathWithinBase(mappingFilePath, workspacePath, 'mapping file');
+  assertPathWithinBase(
+    mappingFilePath,
+    financePaths.mappingsDirectoryPath,
+    'mapping file',
+  );
   const mapping = loadSourceMapping(mappingFilePath);
 
   const importResult = importCsvExpenseData({
@@ -130,15 +147,36 @@ export function runImportExpenseDataCli(
     readCurrentTime: () => currentTime,
   });
 
-  const financeDataDirectoryPath = join(workspacePath, 'data', 'finance');
   const rawBatchDirectoryPath = join(
-    financeDataDirectoryPath,
-    'raw',
+    financePaths.rawDirectoryPath,
     buildImportBatchId(currentTime),
   );
-  const normalizedDirectoryPath = join(financeDataDirectoryPath, 'normalized');
+  const normalizedDirectoryPath = financePaths.normalizedDirectoryPath;
+  assertPathWithinBaseForCreation(
+    financePaths.financeDirectoryPath,
+    workspacePath,
+    'finance data directory',
+  );
+  assertPathWithinBaseForCreation(
+    rawBatchDirectoryPath,
+    workspacePath,
+    'raw batch directory',
+  );
+  assertPathWithinBaseForCreation(
+    normalizedDirectoryPath,
+    workspacePath,
+    'normalized directory',
+  );
+  assertPathWithinBaseForCreation(
+    financePaths.validationReportPath,
+    workspacePath,
+    'validation report',
+  );
   mkdirSync(rawBatchDirectoryPath, { recursive: true });
   mkdirSync(normalizedDirectoryPath, { recursive: true });
+  ensurePrivateDirectory(financePaths.financeDirectoryPath);
+  ensurePrivateDirectory(rawBatchDirectoryPath);
+  ensurePrivateDirectory(normalizedDirectoryPath);
 
   for (const documentResult of importResult.document_results) {
     if (!documentResult.file_found) {
@@ -204,7 +242,7 @@ export function runImportExpenseDataCli(
     documents: buildDocumentCounts(importResult.document_results),
   };
 
-  const reportPath = join(financeDataDirectoryPath, 'validation-report.json');
+  const reportPath = financePaths.validationReportPath;
   writeFileSync(reportPath, `${JSON.stringify(report, null, 2)}\n`, 'utf8');
 
   return {

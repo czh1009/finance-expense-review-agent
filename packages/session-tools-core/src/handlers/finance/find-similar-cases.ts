@@ -6,6 +6,10 @@ import {
   findSimilarCases,
 } from '../../domains/finance-expense/knowledge/case-memory.ts';
 import type { CaseAnomalyType } from '../../domains/finance-expense/knowledge/case-memory.ts';
+import {
+  FINANCE_CONTENT_TRUST,
+  withFinanceUntrustedNotice,
+} from '../../domains/finance-expense/security/untrusted-content.ts';
 
 export interface ExpenseFindSimilarCasesArgs {
   anomalyType: CaseAnomalyType;
@@ -73,7 +77,9 @@ export async function handleExpenseFindSimilarCases(
     content: [
       {
         type: 'text',
-        text: `Found ${caseRecords.length} historical case(s) for anomaly type ${args.anomalyType}.`,
+        text: withFinanceUntrustedNotice(
+          `Found ${caseRecords.length} historical case(s) for anomaly type ${args.anomalyType}.`,
+        ),
       },
     ],
     structuredContent: {
@@ -81,6 +87,7 @@ export async function handleExpenseFindSimilarCases(
       items: limitedCases,
       total: caseRecords.length,
       dataset: 'synthetic',
+      content_trust: FINANCE_CONTENT_TRUST,
     },
     isError: false,
   };

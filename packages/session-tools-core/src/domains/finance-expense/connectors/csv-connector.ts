@@ -1,5 +1,10 @@
 import { join } from 'node:path';
 import type { ZodTypeAny } from 'zod';
+import {
+  assertPathWithinBase,
+  assertSafeRelativeFileName,
+  isSafeRelativeFileName,
+} from '../security/paths.ts';
 import type { ExpenseClaim } from '../schema/claim.ts';
 import type { SourceRef, SourceSystem } from '../schema/common.ts';
 import type { Contract } from '../schema/contract.ts';
@@ -336,6 +341,8 @@ export function parseSourceMapping(mappingValue: unknown): CsvSourceMapping {
       typeof rawFile === 'string' && rawFile.trim().length > 0 ? rawFile.trim() : '';
     if (file.length === 0) {
       issues.push(`${documentType}.file must be a non-empty string`);
+    } else if (!isSafeRelativeFileName(file)) {
+      issues.push(`${documentType}.file must be a relative file name`);
     }
 
     const rawColumns = rawDocumentMapping.columns;
@@ -625,7 +632,7 @@ function readTimestamp(
     issues.push({
       code: 'invalid_timestamp',
       field: fieldName,
-      message: `invalid timestamp: ${rawValue.length > 0 ? rawValue : '(empty)'}`,
+      message: 'invalid timestamp',
     });
     return '';
   }
@@ -661,7 +668,7 @@ function readMoneyInput(
     issues.push({
       code: 'invalid_currency',
       field: 'currency',
-      message: `currency must be three uppercase letters: ${currency}`,
+      message: 'currency must be three uppercase letters',
     });
     currencyIsValid = false;
   }
@@ -677,7 +684,7 @@ function readMoneyInput(
     issues.push({
       code: 'invalid_amount',
       field: 'amount_minor',
-      message: `invalid ${amountUnit} amount: ${rawAmount.length > 0 ? rawAmount : '(empty)'}`,
+      message: `invalid ${amountUnit} amount`,
     });
     amountIsValid = false;
   } else if (amountMinor < 0) {
@@ -697,7 +704,7 @@ function readMoneyInput(
       issues.push({
         code: 'invalid_boolean',
         field: 'tax_included',
-        message: `invalid boolean value: ${rawTaxIncluded}`,
+        message: 'invalid boolean value',
       });
     } else {
       taxIncluded = parsedTaxIncluded;
@@ -712,7 +719,7 @@ function readMoneyInput(
       issues.push({
         code: 'invalid_number',
         field: 'tax_amount_minor',
-        message: `tax amount must be a non-negative integer in minor units: ${rawTaxAmount}`,
+        message: 'tax amount must be a non-negative integer in minor units',
       });
     } else {
       taxAmountMinor = parsedTaxAmount;
@@ -1219,7 +1226,9 @@ export function importCsvExpenseData(
 
   for (const documentType of EXPENSE_DOCUMENT_TYPES) {
     const documentMapping = options.mapping[documentType];
+    assertSafeRelativeFileName(documentMapping.file, 'source file');
     const filePath = join(options.sourceDirectoryPath, documentMapping.file);
+    assertPathWithinBase(filePath, options.sourceDirectoryPath, 'source file');
     const csvText = options.readTextFile(filePath);
 
     if (csvText === null) {

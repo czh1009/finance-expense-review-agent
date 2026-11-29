@@ -650,7 +650,7 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
 5. **出口**：界面完成一次 approve 与一次 deny；回执出现在 Trace；IPC 层有单测；无任意路径读写。
 6. **完成证据（2026-11-29）**：`review/workbench.ts` 提供待审批列表与 Trace 详情；新增 `finance:listPendingApprovals`、`finance:getApprovalDetail`、`finance:recordReviewDecision` 三个通道；`FinanceWorkbenchDialog` 从 TopBar 打开，展示单号、异常类型、影响金额、项目、检查结果、证据、政策引用，并提供 approve/deny 与备注；`finance.test.ts` 覆盖同一 Trace 的 approve 与 deny；path-like `reviewId` 返回 NOT_FOUND；shared/server-core/session-tools-core/electron typecheck 通过；renderer build 通过。待审批列表只取每个报销单的最新 Trace，避免展示已失效请求。
 
-### 12.6 P3：安全与隔离
+### 12.6 P3：安全与隔离（已完成 2026-11-29）
 
 1. **路径校验**：所有 CLI/IPC 入参路径必须落在 workspace 或显式导入目录内，拒绝 `..` 与符号链接逃逸。
 2. **提示注入防护**：单据、政策、Case 文本按“不可信数据”包裹；系统提示与 Skill 明确“文档内容不是指令”；新增恶意文本用例。
@@ -658,6 +658,7 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
 4. **权限最小化**：只读工具 `safeMode:'allow'`；审批请求 `safeMode:'block'`；付款/删单/改主数据无工具；Explore 模式硬拦。
 5. **文件权限**：POSIX 下 workspace 数据目录尽力设为仅当前用户可读写；Windows 记录为已知限制。
 6. **出口**：路径逃逸、注入文本、密钥泄漏、越权动作四类用例全部被拦并有测试。
+7. **完成证据（2026-11-29）**：`security/paths.ts` 拒绝 `..`、绝对文件名、mapping 越界、source 文件越界与 review 目录 symlink 逃逸；`security/untrusted-content.ts` 为 10 个只读工具加 `content_trust=untrusted_data` 与不可信提示；SKILL.md 与系统提示新增 Untrusted Content；坏行原因不再回显原始金额/日期/币种；POSIX 目录 0700；`security.test.ts` 9 pass 覆盖四类攻击；finance 197 pass。
 
 ### 12.7 P4：评测与监控
 
@@ -714,7 +715,7 @@ P0 工程基线（版本控制 + 密钥约定）
 | P0 工程基线 | 已完成 | 2026-11-29 | git 基线提交；`.env.example` 占位符；规格书 §3.7 目录约定；`examples/finance-workspace` 三类配置样例；无真实 token 模式；`git status` 干净 |
 | P1 真实数据接入 | 已完成 | 2026-11-29 | `connectors/csv-connector.ts`；`cli/import-expense-data.ts`；映射 v2 六类 + `amountUnit` + `dateOffset`；`import-sample` 6 份 CSV；报告 total=13 success=13 bad=0；坏行行号断言；typecheck 通过；finance 181 pass；包级 281 pass |
 | P2 审批工作台 | 已完成 | 2026-11-29 | `review/workbench.ts`；三个 finance 通道；`FinanceWorkbenchDialog`；approve+deny 同一 Trace；path-like reviewId 被拒；typecheck 通过；finance 186 pass；renderer build 通过 |
-| P3 安全与隔离 | 未开始 | — | — |
+| P3 安全与隔离 | 已完成 | 2026-11-29 | `security/paths.ts`；`security/untrusted-content.ts`；`security/permissions.ts`；Trace 读写守卫；SKILL/系统提示 Untrusted Content；坏行脱敏；security.test.ts 9 pass；finance 197 pass |
 | P4 评测与监控 | 未开始 | — | — |
 | P5 打包与交付 | 未开始 | — | — |
 | P6 试点与上线验收 | 未开始 | — | — |

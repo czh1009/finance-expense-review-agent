@@ -2,6 +2,10 @@ import type { SessionToolContext } from '../../context.ts';
 import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
 import { readReviewTrace } from '../../domains/finance-expense/review/store.ts';
+import {
+  FINANCE_CONTENT_TRUST,
+  withFinanceUntrustedNotice,
+} from '../../domains/finance-expense/security/untrusted-content.ts';
 
 export interface ExpenseGetReviewTraceArgs {
   reviewId?: string;
@@ -32,7 +36,9 @@ export async function handleExpenseGetReviewTrace(
     content: [
       {
         type: 'text',
-        text: `Read review trace ${reviewTrace.review_id} for claim ${reviewTrace.claim_id}. overall=${reviewTrace.conclusion.overall}`,
+        text: withFinanceUntrustedNotice(
+          `Read review trace ${reviewTrace.review_id} for claim ${reviewTrace.claim_id}. overall=${reviewTrace.conclusion.overall}`,
+        ),
       },
     ],
     structuredContent: {
@@ -47,6 +53,7 @@ export async function handleExpenseGetReviewTrace(
       approval_requests: reviewTrace.approval_requests,
       decisions: reviewTrace.decisions,
       reviewer: reviewTrace.reviewer,
+      content_trust: FINANCE_CONTENT_TRUST,
     },
     isError: false,
   };

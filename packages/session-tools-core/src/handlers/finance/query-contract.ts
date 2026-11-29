@@ -3,6 +3,10 @@ import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
 import { createExpenseFixtureConnectors } from '../../domains/finance-expense/connectors/index.ts';
 import type { QuerySpec } from '../../domains/finance-expense/connectors/types.ts';
+import {
+  FINANCE_CONTENT_TRUST,
+  withFinanceUntrustedNotice,
+} from '../../domains/finance-expense/security/untrusted-content.ts';
 
 export interface ExpenseQueryContractArgs {
   contractId?: string;
@@ -73,7 +77,9 @@ export async function handleExpenseQueryContract(
     content: [
       {
         type: 'text',
-        text: `Read ${pageResult.items.length} contract record(s). retrieval_status=${pageResult.retrieval_status}`,
+        text: withFinanceUntrustedNotice(
+          `Read ${pageResult.items.length} contract record(s). retrieval_status=${pageResult.retrieval_status}`,
+        ),
       },
     ],
     structuredContent: {
@@ -81,6 +87,7 @@ export async function handleExpenseQueryContract(
       nextCursor: pageResult.nextCursor,
       retrieval_status: pageResult.retrieval_status,
       source_system: 'contract',
+      content_trust: FINANCE_CONTENT_TRUST,
     },
     isError: false,
   };

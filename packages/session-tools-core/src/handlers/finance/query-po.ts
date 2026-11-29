@@ -3,6 +3,10 @@ import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
 import { createExpenseFixtureConnectors } from '../../domains/finance-expense/connectors/index.ts';
 import type { QuerySpec } from '../../domains/finance-expense/connectors/types.ts';
+import {
+  FINANCE_CONTENT_TRUST,
+  withFinanceUntrustedNotice,
+} from '../../domains/finance-expense/security/untrusted-content.ts';
 
 export interface ExpenseQueryPurchaseOrderArgs {
   poId?: string;
@@ -75,7 +79,9 @@ export async function handleExpenseQueryPurchaseOrder(
     content: [
       {
         type: 'text',
-        text: `Read ${pageResult.items.length} purchase order record(s). retrieval_status=${pageResult.retrieval_status}`,
+        text: withFinanceUntrustedNotice(
+          `Read ${pageResult.items.length} purchase order record(s). retrieval_status=${pageResult.retrieval_status}`,
+        ),
       },
     ],
     structuredContent: {
@@ -83,6 +89,7 @@ export async function handleExpenseQueryPurchaseOrder(
       nextCursor: pageResult.nextCursor,
       retrieval_status: pageResult.retrieval_status,
       source_system: 'po',
+      content_trust: FINANCE_CONTENT_TRUST,
     },
     isError: false,
   };

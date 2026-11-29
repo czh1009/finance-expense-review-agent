@@ -67,6 +67,14 @@ function readReport(reportPath: string): ImportValidationReport {
   return JSON.parse(readFileSync(reportPath, 'utf8')) as ImportValidationReport;
 }
 
+function installExampleMapping(workspacePath: string): string {
+  const mappingsDirectoryPath = join(workspacePath, 'data', 'finance', 'mappings');
+  mkdirSync(mappingsDirectoryPath, { recursive: true });
+  const mappingFilePath = join(mappingsDirectoryPath, 'source-mapping.json');
+  copyFileSync(exampleMappingFilePath, mappingFilePath);
+  return mappingFilePath;
+}
+
 afterAll(() => {
   for (const directoryPath of temporaryDirectories.splice(0)) {
     rmSync(directoryPath, { recursive: true, force: true });
@@ -81,11 +89,12 @@ describe('import-expense-data CLI', () => {
       'sample',
     );
     copySampleFiles(sourceDirectoryPath);
+    const mappingFilePath = installExampleMapping(workspacePath);
 
     const cliResult = runImportExpenseDataCli({
       sourceDirectoryPath,
       workspacePath,
-      mappingFilePath: exampleMappingFilePath,
+      mappingFilePath,
       readCurrentTime: () => fixedCurrentTime,
     });
 
@@ -153,11 +162,12 @@ describe('import-expense-data CLI', () => {
       ].join('\n'),
       'utf8',
     );
+    const mappingFilePath = installExampleMapping(workspacePath);
 
     const cliResult = runImportExpenseDataCli({
       sourceDirectoryPath,
       workspacePath,
-      mappingFilePath: exampleMappingFilePath,
+      mappingFilePath,
       readCurrentTime: () => fixedCurrentTime,
     });
 
@@ -188,11 +198,12 @@ describe('import-expense-data CLI', () => {
     );
     copySampleFiles(sourceDirectoryPath);
     rmSync(join(sourceDirectoryPath, 'policies.csv'));
+    const mappingFilePath = installExampleMapping(workspacePath);
 
     const cliResult = runImportExpenseDataCli({
       sourceDirectoryPath,
       workspacePath,
-      mappingFilePath: exampleMappingFilePath,
+      mappingFilePath,
       readCurrentTime: () => fixedCurrentTime,
     });
 
@@ -232,10 +243,9 @@ describe('import-expense-data CLI', () => {
   it('rejects an invalid mapping file', () => {
     const workspacePath = buildTemporaryDirectory('finance-import-workspace-');
     const sourceDirectoryPath = buildTemporaryDirectory('finance-import-source-');
-    const invalidMappingFilePath = join(
-      buildTemporaryDirectory('finance-import-mapping-'),
-      'source-mapping.json',
-    );
+    const mappingsDirectoryPath = join(workspacePath, 'data', 'finance', 'mappings');
+    mkdirSync(mappingsDirectoryPath, { recursive: true });
+    const invalidMappingFilePath = join(mappingsDirectoryPath, 'source-mapping.json');
     writeFileSync(invalidMappingFilePath, '{}', 'utf8');
 
     expect(() =>
@@ -251,7 +261,7 @@ describe('import-expense-data CLI', () => {
       runImportExpenseDataCli({
         sourceDirectoryPath,
         workspacePath,
-        mappingFilePath: join(sourceDirectoryPath, 'missing-mapping.json'),
+        mappingFilePath: join(mappingsDirectoryPath, 'missing-mapping.json'),
         readCurrentTime: () => fixedCurrentTime,
       }),
     ).toThrow('source_mapping_not_found');
