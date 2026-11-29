@@ -150,6 +150,20 @@ export type {
   InstallFinanceSkillStatus,
 } from './domains/finance-expense/cli/install-skill.ts';
 
+export {
+  buildApprovalDetail,
+  listPendingApprovalRequests,
+} from './domains/finance-expense/review/workbench.ts';
+export type {
+  ApprovalDetail,
+  ApprovalDetailCheck,
+  ApprovalDetailDecision,
+  ApprovalDetailEvidence,
+  ApprovalDetailRequest,
+  ApprovalPolicyClause,
+  PendingApprovalItem,
+} from './domains/finance-expense/review/workbench.ts';
+
 // Handlers
 export {
   // SubmitPlan

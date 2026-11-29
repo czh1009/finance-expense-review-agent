@@ -6,8 +6,14 @@ import {
   handleExpenseCheckClaim,
   handleExpenseRequestReviewAction,
 } from '@craft-agent/session-tools-core'
+import type { ExpenseRequestReviewActionArgs } from '@craft-agent/session-tools-core'
 import type { ToolResult } from '@craft-agent/session-tools-core'
-import { buildFinanceToolContext, recordFinanceDecision } from './finance'
+import {
+  buildFinanceToolContext,
+  getFinanceApprovalDetail,
+  listFinancePendingApprovals,
+  recordFinanceDecision,
+} from './finance'
 
 let workspacePath = ''
 
@@ -46,6 +52,100 @@ beforeEach(() => {
 
 afterEach(() => {
   rmSync(workspacePath, { recursive: true, force: true })
+})
+
+describe('finance approval workbench', () => {
+  it('lists pending approvals and returns the trace detail', async () => {
+    const { reviewId, requestId } = await createPendingApprovalRequest()
+
+    const pendingApprovals = listFinancePendingApprovals(workspacePath)
+
+    expect(pendingApprovals).toHaveLength(1)
+    expect(pendingApprovals[0]).toMatchObject({
+      request_id: requestId,
+      review_id: reviewId,
+      claim_id: 'CLM-0001',
+      anomaly_type: 'duplicate',
+      impact_amount_minor: 128000,
+      currency: 'CNY',
+      impact_project: 'PRJ-ALPHA',
+    })
+
+    const approvalDetail = getFinanceApprovalDetail(workspacePath, reviewId)
+
+    expect(approvalDetail.review_id).toBe(reviewId)
+    expect(approvalDetail.claim.claim_id).toBe('CLM-0001')
+    expect(approvalDetail.checks.length).toBeGreaterThan(0)
+    expect(approvalDetail.approval_requests[0]?.request_id).toBe(requestId)
+  })
+
+  it('removes a decided request from the pending list', async () => {
+    const { requestId } = await createPendingApprovalRequest()
+
+    await recordFinanceDecision(workspacePath, {
+      claimId: 'CLM-0001',
+      requestId,
+      decision: 'approved',
+      decidedBy: 'reviewer-1',
+      decidedAt: '2026-11-29T10:00:00.000Z',
+    })
+
+    expect(listFinancePendingApprovals(workspacePath)).toEqual([])
+  })
+
+  it('records both approve and deny decisions for one trace', async () => {
+    const { reviewId, requestId } = await createPendingApprovalRequest()
+    const secondActionInput: ExpenseRequestReviewActionArgs = {
+      claimId: 'CLM-0001',
+      action: 'request_supplement',
+      anomalyType: 'duplicate',
+      evidenceRefs: ['claim:CLM-0001'],
+      suggestedAction: 'collect the second invoice copy',
+      impactAmount: { amount_minor: 128000, currency: 'CNY' },
+      impactProject: 'PRJ-ALPHA',
+    }
+    const secondActionResult = await handleExpenseRequestReviewAction(
+      buildContext(),
+      secondActionInput,
+    )
+    const secondRequestId = readStructuredResult(secondActionResult).request_id as string
+
+    await recordFinanceDecision(workspacePath, {
+      claimId: 'CLM-0001',
+      requestId,
+      decision: 'approved',
+      decidedBy: 'reviewer-1',
+      decidedAt: '2026-11-29T10:00:00.000Z',
+    })
+    await recordFinanceDecision(workspacePath, {
+      claimId: 'CLM-0001',
+      requestId: secondRequestId,
+      decision: 'denied',
+      decidedBy: 'reviewer-2',
+      decidedAt: '2026-11-29T10:05:00.000Z',
+    })
+
+    const approvalDetail = getFinanceApprovalDetail(workspacePath, reviewId)
+
+    expect(listFinancePendingApprovals(workspacePath)).toEqual([])
+    expect(
+      approvalDetail.decisions.map(decision => decision.decision).sort(),
+    ).toEqual(['approved', 'denied'])
+  })
+
+  it('rejects path-like and unknown review ids', async () => {
+    await createPendingApprovalRequest()
+
+    expect(() => getFinanceApprovalDetail(workspacePath, '../config')).toThrow(
+      'NOT_FOUND',
+    )
+    expect(() => getFinanceApprovalDetail(workspacePath, '')).toThrow(
+      'INVALID_ARGUMENT',
+    )
+    expect(() => getFinanceApprovalDetail(workspacePath, 'REV-UNKNOWN')).toThrow(
+      'NOT_FOUND',
+    )
+  })
 })
 
 describe('recordFinanceDecision', () => {

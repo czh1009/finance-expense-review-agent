@@ -871,7 +871,7 @@ export const ExpenseReviewActionSchema = z.object({
 | D5 评测门禁 | 已完成 | 后续可选 | 2026-11-29 | 数据集扩到 50 条（每类 10）；`eval/report.ts` + `cli/eval-report.ts` 生成 `eval-report.json`；`eval:finance` 接入 `init.ps1` / `init.sh` 与 `validate.yml`；`eval-report.test.ts` 3 pass；包级 242 pass；报告 `passed=true`、`dataset=synthetic`、`failures=0` |
 | P0 工程基线 | 已完成 | 生产化 | 2026-11-29 | git 基线已提交；`.env.example` 仅占位符；规格书 §3.7 目录约定；`examples/finance-workspace` 三类配置样例；JSON 解析通过；无真实 token 模式；`git status` 干净 |
 | P1 真实数据接入 | 已完成 | 生产化 | 2026-11-29 | `connectors/csv-connector.ts`；`cli/import-expense-data.ts`；`source-mapping.example.json` v2（六类 + `amountUnit` + `dateOffset` + `supplier_id`）；`examples/finance-workspace/import-sample` 6 份 CSV；`validation-report.json` 含总行数/成功数/坏行号与原因/缺失列/缺失文件/跨表关联错误；`bun run typecheck` 通过；finance-expense 目录 181 pass / 0 fail；包级 281 pass / 0 fail；样例导入 total=13 success=13 bad=0 passed=true |
-| P2 审批工作台 | 未开始 | 生产化 | — | 规划 §12.5：待审批列表、Trace 摘要、回执录入 |
+| P2 审批工作台 | 已完成 | 生产化 | 2026-11-29 | `review/workbench.ts` 待审批列表与 Trace 详情；`finance:listPendingApprovals` / `finance:getApprovalDetail` / `finance:recordReviewDecision`；`FinanceWorkbenchDialog` 从 TopBar 打开，支持列表、检查、证据、政策引用、approve/deny；`finance.test.ts` approve+deny 同一 Trace；path-like reviewId 被拒；shared/server-core/session-tools-core/electron typecheck 通过；renderer build 通过；finance 186 pass；server-core RPC 18 pass；routing/channel-map/registration 12 pass |
 | P3 安全与隔离 | 未开始 | 生产化 | — | 规划 §12.6：路径校验、提示注入、脱敏、最小权限 |
 | P4 评测与监控 | 未开始 | 生产化 | — | 规划 §12.7：真实标注集、审计日志、健康检查 |
 | P5 打包与交付 | 未开始 | 生产化 | — | 规划 §12.8：Skill/映射随包、安装包冒烟、备份恢复 |

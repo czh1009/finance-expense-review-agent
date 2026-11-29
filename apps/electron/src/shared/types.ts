@@ -3,6 +3,12 @@
 // =============================================================================
 export * from '@craft-agent/shared/protocol'
 
+import type {
+  FinanceApprovalDetail,
+  FinancePendingApproval,
+  FinanceReviewDecisionInput,
+} from '@craft-agent/shared/protocol'
+
 // =============================================================================
 // Package re-exports (convenience for renderer imports)
 // =============================================================================
@@ -452,15 +458,12 @@ export interface ElectronAPI {
   getWorkspaceSettings(workspaceId: string): Promise<WorkspaceSettings | null>
   updateWorkspaceSetting<K extends keyof WorkspaceSettings>(workspaceId: string, key: K, value: WorkspaceSettings[K]): Promise<void>
 
+  // Finance approval workbench
+  listFinancePendingApprovals(workspaceId: string): Promise<FinancePendingApproval[]>
+  getFinanceApprovalDetail(workspaceId: string, reviewId: string): Promise<FinanceApprovalDetail>
+
   // Finance review decisions
-  recordFinanceReviewDecision(workspaceId: string, input: {
-    claimId: string
-    requestId: string
-    decision: 'approved' | 'denied'
-    decidedBy: string
-    decidedAt?: string
-    note?: string
-  }): Promise<Record<string, unknown> | null>
+  recordFinanceReviewDecision(workspaceId: string, input: FinanceReviewDecisionInput): Promise<Record<string, unknown> | null>
 
   // Folder dialog
   openFolderDialog(): Promise<string | null>

@@ -187,6 +187,10 @@ export const CHANNEL_MAP = {
   getWorkspaceSettings: invoke(RPC_CHANNELS.workspace.SETTINGS_GET),
   updateWorkspaceSetting: invoke(RPC_CHANNELS.workspace.SETTINGS_UPDATE),
 
+  // Finance approval workbench
+  listFinancePendingApprovals: invoke(RPC_CHANNELS.finance.LIST_PENDING_APPROVALS),
+  getFinanceApprovalDetail: invoke(RPC_CHANNELS.finance.GET_APPROVAL_DETAIL),
+
   // Finance review decisions
   recordFinanceReviewDecision: invoke(RPC_CHANNELS.finance.RECORD_REVIEW_DECISION),
 

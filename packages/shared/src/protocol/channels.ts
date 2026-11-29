@@ -17,6 +17,10 @@ export const RPC_CHANNELS = {
     STATUS_CHANGED: 'server:statusChanged',
     HOME_DIR: 'server:homeDir',
   },
+  enterpriseTemplates: {
+    LIST: 'enterpriseTemplates:list',
+    INSTALL: 'enterpriseTemplates:install',
+  },
   sessions: {
     GET: 'sessions:get',
     GET_UNREAD_SUMMARY: 'sessions:getUnreadSummary',
@@ -268,6 +272,8 @@ export const RPC_CHANNELS = {
     SETTINGS_UPDATE: 'workspaceSettings:update',
   },
   finance: {
+    LIST_PENDING_APPROVALS: 'finance:listPendingApprovals',
+    GET_APPROVAL_DETAIL: 'finance:getApprovalDetail',
     RECORD_REVIEW_DECISION: 'finance:recordReviewDecision',
   },
   permissions: {

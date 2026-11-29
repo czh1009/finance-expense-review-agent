@@ -215,6 +215,10 @@ export const LOCAL_ONLY_CHANNELS = new Set<string>([
 // ---------------------------------------------------------------------------
 
 export const REMOTE_ELIGIBLE_CHANNELS = new Set<string>([
+  // enterprise templates — server-side bundled assets
+  RPC_CHANNELS.enterpriseTemplates.LIST,
+  RPC_CHANNELS.enterpriseTemplates.INSTALL,
+
   // server — server-level operations (no workspace context needed)
   RPC_CHANNELS.server.GET_WORKSPACES,
   RPC_CHANNELS.server.CREATE_WORKSPACE,
@@ -370,6 +374,11 @@ export const REMOTE_ELIGIBLE_CHANNELS = new Set<string>([
   RPC_CHANNELS.workspace.WRITE_IMAGE,
   RPC_CHANNELS.workspace.SETTINGS_GET,
   RPC_CHANNELS.workspace.SETTINGS_UPDATE,
+
+  // finance — workspace-scoped approval workbench
+  RPC_CHANNELS.finance.LIST_PENDING_APPROVALS,
+  RPC_CHANNELS.finance.GET_APPROVAL_DETAIL,
+  RPC_CHANNELS.finance.RECORD_REVIEW_DECISION,
 
   // permissions — workspace permissions
   RPC_CHANNELS.permissions.GET_DEFAULTS,

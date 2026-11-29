@@ -638,7 +638,7 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
 5. **出口**：用一份真实导出文件跑通 6 类单据导入；坏行报告可定位到行号；金额与日期单测通过。
 6. **完成证据（2026-11-29）**：`connectors/csv-connector.ts` 实现 BOM/CRLF/引号/空行与行号跟踪；按映射归一化 6 类单据；金额支持元/分；日期支持 `YYYY-MM-DD`、`YYYY/MM/DD`、ISO8601；`cli/import-expense-data.ts` 写入 `raw/<batch>`、`normalized/` 与 `validation-report.json`；`import-sample` 6 份 CSV 导入 total=13 success=13 bad=0 passed=true；坏行用例可定位行号；`.xlsx` 未引入依赖，优先要求 CSV。样例为合成数据，不是生产数据；真实导出文件仍需用户提供后复跑。
 
-### 12.5 P2：审批工作台
+### 12.5 P2：审批工作台（已完成 2026-11-29）
 
 1. 主进程新增 finance 服务：列出待审批请求、读取单条 Trace 摘要、写入 approve/deny 回执。
 2. IPC 按现有 `ipcMain.handle` 模式新增通道；renderer 只传 `workspaceId/claimId/requestId`，不传任意文件路径。
@@ -648,6 +648,7 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
    - 操作：Approve / Deny + 备注，写回 Trace 后刷新列表。
 4. 只读优先：列表与详情只读；唯一写操作是回执，且只写本机 Trace。
 5. **出口**：界面完成一次 approve 与一次 deny；回执出现在 Trace；IPC 层有单测；无任意路径读写。
+6. **完成证据（2026-11-29）**：`review/workbench.ts` 提供待审批列表与 Trace 详情；新增 `finance:listPendingApprovals`、`finance:getApprovalDetail`、`finance:recordReviewDecision` 三个通道；`FinanceWorkbenchDialog` 从 TopBar 打开，展示单号、异常类型、影响金额、项目、检查结果、证据、政策引用，并提供 approve/deny 与备注；`finance.test.ts` 覆盖同一 Trace 的 approve 与 deny；path-like `reviewId` 返回 NOT_FOUND；shared/server-core/session-tools-core/electron typecheck 通过；renderer build 通过。待审批列表只取每个报销单的最新 Trace，避免展示已失效请求。
 
 ### 12.6 P3：安全与隔离
 
@@ -712,7 +713,7 @@ P0 工程基线（版本控制 + 密钥约定）
 | --- | --- | --- | --- |
 | P0 工程基线 | 已完成 | 2026-11-29 | git 基线提交；`.env.example` 占位符；规格书 §3.7 目录约定；`examples/finance-workspace` 三类配置样例；无真实 token 模式；`git status` 干净 |
 | P1 真实数据接入 | 已完成 | 2026-11-29 | `connectors/csv-connector.ts`；`cli/import-expense-data.ts`；映射 v2 六类 + `amountUnit` + `dateOffset`；`import-sample` 6 份 CSV；报告 total=13 success=13 bad=0；坏行行号断言；typecheck 通过；finance 181 pass；包级 281 pass |
-| P2 审批工作台 | 未开始 | — | — |
+| P2 审批工作台 | 已完成 | 2026-11-29 | `review/workbench.ts`；三个 finance 通道；`FinanceWorkbenchDialog`；approve+deny 同一 Trace；path-like reviewId 被拒；typecheck 通过；finance 186 pass；renderer build 通过 |
 | P3 安全与隔离 | 未开始 | — | — |
 | P4 评测与监控 | 未开始 | — | — |
 | P5 打包与交付 | 未开始 | — | — |
