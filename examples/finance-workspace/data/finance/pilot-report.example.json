@@ -1,0 +1,10 @@
+{
+  "period_start": "2026-11-01",
+  "period_end": "2026-11-30",
+  "team_count": 2,
+  "participant_count": 12,
+  "false_positive_rate": 0.05,
+  "miss_rate": 0.02,
+  "manual_minutes": 4.5,
+  "signed_by": "finance-pilot-owner"
+}

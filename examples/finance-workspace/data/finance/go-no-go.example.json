@@ -1,0 +1,10 @@
+{
+  "decision": "go",
+  "signed_at": "2026-11-30T18:00:00+08:00",
+  "approvals": {
+    "business": true,
+    "finance": true,
+    "security": true,
+    "operations": true
+  }
+}

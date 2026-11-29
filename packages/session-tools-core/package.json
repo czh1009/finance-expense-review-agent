@@ -16,6 +16,8 @@
     "eval:real": "bun run src/domains/finance-expense/cli/eval-real.ts",
     "health:finance": "bun run src/domains/finance-expense/cli/finance-health.ts",
     "backup:finance": "bun run src/domains/finance-expense/cli/finance-backup.ts",
+    "acceptance:finance": "bun run src/domains/finance-expense/cli/finance-acceptance.ts",
+    "load:finance": "bun run src/domains/finance-expense/cli/finance-load-test.ts",
     "import:finance": "bun run src/domains/finance-expense/cli/import-expense-data.ts",
     "install:finance-skill": "bun run src/domains/finance-expense/cli/install-skill.ts"
   },

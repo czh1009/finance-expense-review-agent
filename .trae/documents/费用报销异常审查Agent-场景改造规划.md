@@ -678,7 +678,7 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
 5. **出口**：干净机器安装后可完成一次真实 CSV 审查与审批；备份恢复后数据一致。
 6. **完成证据（2026-11-29）**：Trace 迁移到 `data/finance/reviews`；`defaults/` 随包提供 source-mapping、policy-thresholds、gate-thresholds 与 6 份示例政策；`installFinanceWorkspaceDefaults` 幂等复制且不覆盖用户文件；`ensureFinanceWorkspaceSkill` 同时安装 Skill 与默认资产；构建复制 fixtures、skill、finance-defaults 并校验；Electron main 注入 `CRAFT_FINANCE_SKILL_PATH` 与 `CRAFT_FINANCE_DEFAULTS_DIR`；`cli/finance-backup.ts` 导出/导入 `data/finance`，带 manifest、覆盖保护与 symlink 拒绝；测试 backup 3 + defaults 2；finance 210 pass；包级 310 pass。签名安装包、干净机器 UAT 与完整 Windows 安装包冒烟尚未执行。
 
-### 12.9 P6：试点、安全评审与上线验收
+### 12.9 P6：试点、安全评审与上线验收（自动化验收完成，人工门禁未通过）
 
 1. **试点范围**：1–2 个财务小组、10–20 名用户、真实但脱敏的导出数据；记录误报、漏报与人工处理时间。
 2. **安全评审/渗透测试**：路径逃逸、提示注入、越权、密钥泄漏、依赖漏洞；高危项清零。
@@ -687,6 +687,7 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
 5. **SLO 与运维**：审查成功率、错误率、p95 延迟、告警与值班安排。
 6. **Go/No-Go**：业务、财务、安全、运维四方签字；回滚方案演练通过。
 7. **出口**：试点报告、零高危、回滚成功、签字记录。
+8. **自动化验收证据（2026-11-29）**：`cli/finance-acceptance.ts` 对 workspace health、real-eval、备份恢复、1k/10k 容量报告、安全评审、试点报告、四方 Go/No-Go 证据做 fail-closed 校验，报告写 `pilot-acceptance-report.json`；`cli/finance-load-test.ts` 实测 1k total≈42.8ms、10k≈212.1ms、0 坏行；新增 `security-review.example.json`、`pilot-report.example.json`、`go-no-go.example.json`。**未通过项**：无真实试点、无第三方安全评审、无四方签字；因此 P6 不得标记完成，也不得宣称生产可用。
 
 ### 12.10 顺序与理由
 
@@ -720,4 +721,4 @@ P0 工程基线（版本控制 + 密钥约定）
 | P3 安全与隔离 | 已完成 | 2026-11-29 | `security/paths.ts`；`security/untrusted-content.ts`；`security/permissions.ts`；Trace 读写守卫；SKILL/系统提示 Untrusted Content；坏行脱敏；security.test.ts 9 pass；finance 197 pass |
 | P4 评测与监控 | 已完成 | 2026-11-29 | `eval/real-dataset.ts`；`eval/real-gate.ts`；`cli/eval-real.ts`；`audit/audit-log.ts`；`cli/finance-health.ts`；audit 2 + real-eval 4 + health 2；finance 205 pass；包级 305 pass；真实客户标注集待提供 |
 | P5 打包与交付 | 已完成（代码与打包路径） | 2026-11-29 | Trace 迁移到 finance/reviews；defaults + Skill 随包；构建复制与校验；backup export/import；backup 3 + defaults 2；finance 210 pass；签名安装包与干净机器 UAT 未执行 |
-| P6 试点与上线验收 | 未开始 | — | — |
+| P6 试点与上线验收 | 进行中（自动化验收完成，人工门禁未通过） | — | acceptance/load CLI 与测试；1k≈42.8ms、10k≈212.1ms；缺真实试点、安全评审、四方签字 |
