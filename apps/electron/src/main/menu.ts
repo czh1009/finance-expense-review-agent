@@ -1,4 +1,4 @@
-import { Menu, app, shell, BrowserWindow } from 'electron'
+import { Menu, shell, BrowserWindow } from 'electron'
 import { i18n } from '@craft-agent/shared/i18n'
 import { RPC_CHANNELS, type BroadcastEventMap } from '../shared/types'
 import { EDIT_MENU, VIEW_MENU, WINDOW_MENU } from '../shared/menu-schema'
@@ -6,6 +6,7 @@ import type { MenuItem } from '../shared/menu-schema'
 import type { WindowManager } from './window-manager'
 import type { EventSink } from '@craft-agent/server-core/transport'
 import { mainLog, isDebugMode } from './logger'
+import { isPackagedRuntime } from './runtime-mode'
 
 type ClientResolver = (webContentsId: number) => string | undefined
 
@@ -140,9 +141,9 @@ export async function rebuildMenu(): Promise<void> {
       submenu: [
         ...VIEW_MENU.items.map(toElectronMenuItem),
         // Dev tools — available in dev mode or when started with --debug
-        ...(!app.isPackaged || isDebugMode ? [
+        ...(!isPackagedRuntime || isDebugMode ? [
           { type: 'separator' as const },
-          ...(!app.isPackaged ? [
+          ...(!isPackagedRuntime ? [
             {
               label: i18n.t("menu.reload"),
               accelerator: 'CmdOrCtrl+R',
@@ -190,7 +191,7 @@ export async function rebuildMenu(): Promise<void> {
     },
 
     // Debug menu (development only)
-    ...(!app.isPackaged ? [{
+    ...(!isPackagedRuntime ? [{
       label: i18n.t("menu.debug"),
       submenu: [
         {

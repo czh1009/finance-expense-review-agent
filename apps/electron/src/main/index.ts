@@ -19,7 +19,7 @@ import * as Sentry from '@sentry/electron/main'
 //   3. Add @sentry/esbuild-plugin to scripts/electron-build-main.ts (handles main process maps)
 Sentry.init({
   dsn: process.env.SENTRY_ELECTRON_INGEST_URL,
-  environment: app.isPackaged ? 'production' : 'development',
+  environment: isPackagedRuntime ? 'production' : 'development',
   release: app.getVersion(),
   // Enabled whenever the ingest URL is available — works in both production (baked via CI)
   // and development (injected via .env / 1Password). Filter by environment in Sentry dashboard.
@@ -119,6 +119,7 @@ import { initNotificationService, initBadgeIcon, initInstanceBadge, updateBadgeC
 import { checkForUpdatesOnLaunch, setAutoUpdateEventSink, isUpdating, setBeforeUpdateQuitHook, setBeforeUpdateInstallHook, setInstallQuitFailedHook } from './auto-update'
 import type { EventSink } from '@craft-agent/server-core/transport'
 import { validateGitBashPath, checkVCRedistInstalled } from '@craft-agent/server-core/services'
+import { isPackagedRuntime } from './runtime-mode'
 
 // Initialize electron-log for renderer process support
 log.initialize()
@@ -143,7 +144,7 @@ if (isDebugMode) {
 {
   // In packaged app: resources are at process.resourcesPath/app/resources/
   // In dev: resources are at __dirname/../resources/ (sibling of dist/)
-  const resourcesBase = app.isPackaged
+  const resourcesBase = isPackagedRuntime
     ? join(process.resourcesPath, 'app')
     : join(__dirname, '..')
   const platformKey = `${process.platform}-${process.arch}`
@@ -156,25 +157,25 @@ if (isDebugMode) {
   const fallbackUv = bundledUvExists ? null : 'uv'
 
   // Runtime resolver hints for shared session tools
-  process.env.CRAFT_IS_PACKAGED = app.isPackaged ? '1' : '0'
+  process.env.CRAFT_IS_PACKAGED = isPackagedRuntime ? '1' : '0'
   process.env.CRAFT_RESOURCES_BASE = resourcesBase
-  process.env.CRAFT_APP_ROOT = app.isPackaged ? app.getAppPath() : process.cwd()
+  process.env.CRAFT_APP_ROOT = isPackagedRuntime ? app.getAppPath() : process.cwd()
 
-  const financeFixturesDir = app.isPackaged
+  const financeFixturesDir = isPackagedRuntime
     ? join(resourcesBase, 'resources', 'session-mcp-server', 'fixtures')
     : join(process.cwd(), 'packages', 'session-tools-core', 'src', 'domains', 'finance-expense', 'fixtures')
   if (existsSync(financeFixturesDir)) {
     process.env.CRAFT_EXPENSE_FIXTURES_DIR = financeFixturesDir
   }
 
-  const financeSkillPath = app.isPackaged
+  const financeSkillPath = isPackagedRuntime
     ? join(resourcesBase, 'resources', 'session-mcp-server', 'skill', 'SKILL.md')
     : join(process.cwd(), 'packages', 'session-tools-core', 'src', 'domains', 'finance-expense', 'skill', 'SKILL.md')
   if (existsSync(financeSkillPath)) {
     process.env.CRAFT_FINANCE_SKILL_PATH = financeSkillPath
   }
 
-  const financeDefaultsDir = app.isPackaged
+  const financeDefaultsDir = isPackagedRuntime
     ? join(resourcesBase, 'resources', 'session-mcp-server', 'finance-defaults')
     : join(process.cwd(), 'packages', 'session-tools-core', 'src', 'domains', 'finance-expense', 'defaults')
   if (existsSync(financeDefaultsDir)) {
@@ -190,13 +191,13 @@ if (isDebugMode) {
   }
 
   process.env.CRAFT_SCRIPTS = scriptsDir
-  process.env.CRAFT_COMMANDS_ENTRY = app.isPackaged
+  process.env.CRAFT_COMMANDS_ENTRY = isPackagedRuntime
     ? join(app.getAppPath(), 'packages', 'craft-agents-commands', 'src', 'main.ts')
     : join(process.cwd(), 'packages', 'craft-agents-commands', 'src', 'main.ts')
-  process.env.CRAFT_CLI_ENTRY = app.isPackaged
+  process.env.CRAFT_CLI_ENTRY = isPackagedRuntime
     ? join(app.getAppPath(), 'packages', 'craft-cli', 'src', 'cli.ts')
     : join(process.cwd(), 'packages', 'craft-cli', 'src', 'cli.ts')
-  process.env.CRAFT_COMMANDS_DOC_PATH = app.isPackaged
+  process.env.CRAFT_COMMANDS_DOC_PATH = isPackagedRuntime
     ? join(resourcesBase, 'resources', 'docs', 'craft-cli.md')
     : join(process.cwd(), 'apps', 'electron', 'resources', 'docs', 'craft-cli.md')
   process.env.CRAFT_CLI_DOC_PATH = process.env.CRAFT_COMMANDS_DOC_PATH
@@ -402,7 +403,7 @@ async function createInitialWindows(): Promise<void> {
 
 app.whenReady().then(async () => {
   // Export packaged state as env var so logger.ts (and headless Bun) don't need 'electron'
-  process.env.CRAFT_IS_PACKAGED = app.isPackaged ? 'true' : 'false'
+  process.env.CRAFT_IS_PACKAGED = isPackagedRuntime ? 'true' : 'false'
 
   // Register bundled assets root so all seeding functions can find their files
   // (docs, permissions, themes, tool-icons resolve via getBundledAssetsDir)
@@ -411,9 +412,9 @@ app.whenReady().then(async () => {
   // Initialize backend runtime bootstrapping (Codex vendor root, Claude SDK runtime paths).
   initializeBackendHostRuntime({
     hostRuntime: {
-      appRootPath: app.isPackaged ? app.getAppPath() : process.cwd(),
+      appRootPath: isPackagedRuntime ? app.getAppPath() : process.cwd(),
       resourcesPath: process.resourcesPath,
-      isPackaged: app.isPackaged,
+      isPackaged: isPackagedRuntime,
     },
   })
 
@@ -701,7 +702,7 @@ app.whenReady().then(async () => {
             // monorepo; in packaged builds it's shipped via extraResources
             // (see apps/electron/electron-builder.yml).
             whatsapp: {
-              workerEntry: app.isPackaged
+              workerEntry: isPackagedRuntime
                 ? join(process.resourcesPath, 'messaging-whatsapp-worker', 'worker.cjs')
                 : join(process.cwd(), 'packages', 'messaging-whatsapp-worker', 'dist', 'worker.cjs'),
               pairingMode: 'qr',
@@ -1153,7 +1154,7 @@ app.whenReady().then(async () => {
       app.relaunch()
       app.exit(0)
     })
-    if (app.isPackaged) {
+    if (isPackagedRuntime) {
       checkForUpdatesOnLaunch().catch(err => {
         mainLog.error('[auto-update] Launch check failed:', err)
       })

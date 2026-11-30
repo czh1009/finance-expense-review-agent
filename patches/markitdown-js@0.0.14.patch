@@ -8,7 +8,7 @@ index fbca446d87c488b75928d4d99053717d2cd7fbc2..484280027969c6dcb53c40aafb11863c
  // src/converters/xlsx.ts
 -import XLSX from "xlsx";
 +import { createRequire } from "node:module";
-+const nodeRequire = createRequire(import.meta.url);
++const nodeRequire = createRequire(typeof __filename === "string" ? __filename : import.meta.url);
 +const XLSX = nodeRequire("xlsx/xlsx.js");
  var XlsxConverter = class extends DocumentConverter {
    constructor(priority = DocumentConverter.PRIORITY_SPECIFIC_FILE_FORMAT) {

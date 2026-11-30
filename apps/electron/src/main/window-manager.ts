@@ -8,6 +8,7 @@ import { getWorkspaceByNameOrId } from '@craft-agent/shared/config'
 import { classifyExternalUrl, formatBlockedUrlError } from '@craft-agent/shared/utils/url-safety'
 import { RPC_CHANNELS, type WindowCloseRequestSource } from '../shared/types'
 import type { SavedWindow } from './window-state'
+import { isPackagedRuntime } from './runtime-mode'
 
 // Vite dev server URL for hot reload
 const VITE_DEV_SERVER_URL = process.env.VITE_DEV_SERVER_URL
@@ -287,7 +288,7 @@ export class WindowManager {
     })
 
     // Enable right-click context menu in development
-    if (!app.isPackaged) {
+    if (!isPackagedRuntime) {
       window.webContents.on('context-menu', (_event, params) => {
         Menu.buildFromTemplate([
           { label: 'Inspect Element', click: () => window.webContents.inspectElement(params.x, params.y) },

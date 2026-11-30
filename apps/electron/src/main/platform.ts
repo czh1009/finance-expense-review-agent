@@ -6,6 +6,7 @@
  */
 
 import type { PlatformServices } from '../runtime/platform'
+import { isPackagedRuntime } from './runtime-mode'
 
 export interface ElectronPlatformOptions {
   app: Electron.App
@@ -22,9 +23,9 @@ export function createElectronPlatform(opts: ElectronPlatformOptions): PlatformS
   const { app, nativeImage, shell, nativeTheme, logger } = opts
 
   return {
-    appRootPath: app.isPackaged ? app.getAppPath() : process.cwd(),
+    appRootPath: isPackagedRuntime ? app.getAppPath() : process.cwd(),
     resourcesPath: process.resourcesPath,
-    isPackaged: app.isPackaged,
+    isPackaged: isPackagedRuntime,
     appVersion: app.getVersion(),
     openExternal: (url) => shell.openExternal(url),
     openPath: (p) => shell.openPath(p).then(() => {}),
