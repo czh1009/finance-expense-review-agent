@@ -1,9 +1,0 @@
-{
-  "reviewed_at": "2026-11-29T10:00:00+08:00",
-  "reviewer": "security-reviewer",
-  "high_severity_count": 0,
-  "path_escape_passed": true,
-  "prompt_injection_passed": true,
-  "secret_leak_passed": true,
-  "privilege_passed": true
-}

@@ -1,8 +1,8 @@
-# P6 solo 验收操作手册
+# P6 个人验收操作手册
 
 适用对象：单人维护者。
-目标：完成 solo 档 6 项验收，`production_ready` 保持 `false`。
-不适用：企业上线。production 档需第三方评审与四方签字，见文末附录 D。
+目标：完成 6 项个人验收，`passed=true`。
+范围说明：本手册只覆盖个人验收，不含企业上线。
 
 ---
 
@@ -13,16 +13,16 @@
 | 仓库路径 | `d:\ai_agent_project\craft-agents-oss-main` |
 | 试点工作区 | `d:\ai_agent_project\finance-pilot-workspace` |
 | 证据目录 | `d:\ai_agent_project\finance-pilot-evidence` |
-| 验收命令 | `bun run acceptance:finance -- --workspace <工作区> --profile solo` |
-| 通过标准 | `passed=true`，6 项检查全 `pass`，`production_ready=false` |
+| 验收命令 | `bun run acceptance:finance -- --workspace <工作区>` |
+| 通过标准 | `passed=true`，6 项检查全 `pass` |
 
 三条硬规则：
 
 1. 没执行的动作，不写 `pass`。
-2. solo 档报告不得写成生产可用。
+2. 个人验收不等于企业上线，不写生产可用。
 3. 每步失败先修，不跳步。
 
-全程约分三段：准备（步骤 1–2）、执行（步骤 3–6）、收口（步骤 7–10）。
+全程分三段：准备（步骤 1–2）、执行（步骤 3–6）、收口（步骤 7–10）。
 
 ---
 
@@ -88,7 +88,7 @@ bun test src/domains/finance-expense/__tests__/security.test.ts
 ### 1.4 当前验收
 
 ```powershell
-bun run acceptance:finance -- --workspace "$Workspace" --profile solo
+bun run acceptance:finance -- --workspace "$Workspace"
 ```
 
 预期：4 项 pass，`uat_report` 与 `release_checklist` fail。这是本手册的起点。
@@ -142,7 +142,7 @@ bun run electron:dev
 ```
 
 使用路径 B 时，`uat-report.json` 的 `install` 步骤只能写 `skipped`。
-`solo` 档要求 `install` 为 `pass`，因此路径 B 不能通过验收。
+验收要求 `install` 为 `pass`，因此路径 B 不能通过验收。
 
 ---
 
@@ -340,15 +340,15 @@ Copy-Item "$Repo\examples\finance-workspace\data\finance\release-checklist.examp
 |---|---|
 | `claims_reviewed` | 通读 README 与文档，无“生产可用”“已上线”表述 |
 | `rollback_drill` | 步骤 6 已完成，标记文件被清除 |
-| `no_production_claim` | 验收报告 `production_ready=false` 且带免责声明 |
+| `no_production_claim` | 文档与报告均未宣称生产可用 |
 | `version_tagged` | 执行版本打标命令 |
 
 版本打标：
 
 ```powershell
 cd "$Repo"
-git tag -a p6-solo-1 -m "P6 solo acceptance"
-git tag --list "p6-solo-*"
+git tag -a p6-personal-1 -m "P6 personal acceptance"
+git tag --list "p6-personal-*"
 ```
 
 最后填 `signed_by` 与 `signed_at`，签你的姓名与当前时间。
@@ -359,18 +359,16 @@ git tag --list "p6-solo-*"
 
 ```powershell
 cd "$Repo\packages\session-tools-core"
-bun run acceptance:finance -- --workspace "$Workspace" --profile solo
+bun run acceptance:finance -- --workspace "$Workspace"
 ```
 
 预期输出摘要：
 
 ```json
 {
-  "profile": "solo",
-  "production_ready": false,
+  "scope": "personal",
   "passed": true,
-  "blockers": [],
-  "disclaimer": "solo acceptance tier; this is not a production sign-off and must not be reported as production ready"
+  "blockers": []
 }
 ```
 
@@ -388,16 +386,8 @@ bun run acceptance:finance -- --workspace "$Workspace" --profile solo
 ```powershell
 $stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
 Copy-Item "$Workspace\data\finance\pilot-acceptance-report.json" `
-  "$Evidence\pilot-acceptance-report-solo-$stamp.json"
+  "$Evidence\pilot-acceptance-report-$stamp.json"
 ```
-
-同时确认生产档仍被阻断：
-
-```powershell
-bun run acceptance:finance -- --workspace "$Workspace" --profile production
-```
-
-预期：`passed=false`，`production_ready=false`。这是正确行为。
 
 ---
 
@@ -407,47 +397,41 @@ bun run acceptance:finance -- --workspace "$Workspace" --profile production
 
 ### 10.1 feature_list.json
 
-推荐拆成两条，避免把 solo 与生产混为一谈：
+P6 状态改为 `done`，证据写实际结果：
 
 ```json
 {
   "id": "P6",
   "status": "done",
-  "evidence": "solo profile 6/6 pass; acceptance report saved"
-},
-{
-  "id": "P6-production",
-  "status": "not-started",
-  "description": "企业上线档：真实脱敏标注集、第三方安全评审零高危、至少 10 人试点、四方签字",
-  "dependencies": ["P6"]
+  "evidence": "personal acceptance 6/6 pass; report saved to finance-pilot-evidence"
 }
 ```
 
-只有 `acceptance --profile solo` 实际通过，才允许把 P6 写成 `done`。
+只有验收命令实际通过，才允许写 `done`。
 
 ### 10.2 progress.md
 
 - Last Updated 改为当天日期。
-- What's Done 追加 solo 验收通过记录。
-- What's Next 改为 production 档准备事项。
+- What's Done 追加个人验收通过记录。
+- What's Next 改为后续可选增强。
 - Evidence of Completion 追加验收报告路径与 6 项 pass。
 
 ### 10.3 session-handoff.md
 
-- Current status 改为 P6 solo 完成，production 未开始。
+- Current status 改为 P6 个人验收完成。
 - 证据表追加最终验收命令与结果。
-- Recommended Next Step 指向 production 档。
+- Recommended Next Step 指向后续增强或归档。
 
 ### 10.4 规格书 §7.3
 
-P6 行状态改为“已完成（solo 档）；production 档未开始”，并写证据摘要。
+P6 行状态改为“已完成（个人验收）”，并写证据摘要。
 
 ### 10.5 提交
 
 ```powershell
 cd "$Repo"
 git add -A
-git commit -m "chore(finance): record P6 solo acceptance"
+git commit -m "chore(finance): record P6 personal acceptance"
 ```
 
 ---
@@ -525,29 +509,14 @@ git commit -m "chore(finance): record P6 solo acceptance"
 
 ## 附录 C：常见问题
 
-**问：solo 通过了，能不能说生产可用？**
-不能。`production_ready` 固定 `false`。
+**问：个人验收过了，能不能说生产可用？**
+不能。个人验收只覆盖本机功能、安全自评与回滚。
 
-**问：为什么 production 档还能跑？**
-保留给真实部署。它读取另一组证据文件，与 solo 档互不替代。
+**问：为什么没有企业上线档？**
+本项目为个人项目，企业上线不在范围内。需要时另行立项。
 
 **问：high 漏洞为什么允许存在？**
-solo 档只阻断 critical。high 记录在案，production 档要求第三方评审零高危。
+验收只阻断 critical。high 记录在案，后续按需修复。
 
 **问：能否不装应用，直接跑 CLI 完成 UAT？**
 不能。`gui_uat_executed` 要求真实 GUI 操作。
-
----
-
-## 附录 D：production 档留档
-
-企业上线时需要的材料：
-
-1. 真实脱敏标注集 `data\finance\eval\cases.csv`。
-2. 第三方安全评审 `security-review.json`，高危为 0。
-3. 至少 10 人试点报告 `pilot-report.json`。
-4. 四方签字 `go-no-go.json`。
-5. 签名安装包与干净机器 UAT。
-6. 应用版本回滚演练。
-
-在 P6-production 条目完成前，不得宣称生产可用。

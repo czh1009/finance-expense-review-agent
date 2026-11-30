@@ -678,16 +678,16 @@ D3 与 D5 可在 D0 后并行；D1 是当前用户价值最高的接线。
 5. **出口**：干净机器安装后可完成一次真实 CSV 审查与审批；备份恢复后数据一致。
 6. **完成证据（2026-11-29）**：Trace 迁移到 `data/finance/reviews`；`defaults/` 随包提供 source-mapping、policy-thresholds、gate-thresholds 与 6 份示例政策；`installFinanceWorkspaceDefaults` 幂等复制且不覆盖用户文件；`ensureFinanceWorkspaceSkill` 同时安装 Skill 与默认资产；构建复制 fixtures、skill、finance-defaults 并校验；Electron main 注入 `CRAFT_FINANCE_SKILL_PATH` 与 `CRAFT_FINANCE_DEFAULTS_DIR`；`cli/finance-backup.ts` 导出/导入 `data/finance`，带 manifest、覆盖保护与 symlink 拒绝；测试 backup 3 + defaults 2；finance 210 pass；包级 310 pass。签名安装包、干净机器 UAT 与完整 Windows 安装包冒烟尚未执行。
 
-### 12.9 P6：试点与上线验收（solo 档实现，production 档保留）
+### 12.9 P6：个人验收（企业上线不在范围）
 
-1. **口径调整**：本项目为单人维护。P6 拆为两档，避免把企业门禁当成个人项目阻塞项。
-2. **solo 档（默认，个人可独立完成）**：workspace health、备份恢复、1k/10k 容量、安全自评、UAT 报告、个人发布清单。安全自评允许使用 `bun audit`、`semgrep`、`gitleaks`、ZAP baseline 与现有 `security.test.ts`；UAT 由本人在真实机器执行安装、导入、审查、回执、备份恢复；发布清单包含声明复核、回滚演练、禁止生产宣称、版本打标。
-3. **production 档（企业上线，保持原要求）**：真实脱敏标注集、第三方安全评审零高危、≥10 人试点报告、四方 Go/No-Go 签字、签名安装包与回滚演练。
-4. **证据文件**：solo 档读 `security-self-assessment.json`、`uat-report.json`、`release-checklist.json`；production 档读 `security-review.json`、`pilot-report.json`、`go-no-go.json`。报告写 `profile` 与 `production_ready`；solo 档固定 `production_ready=false`，并附非生产声明。
-5. **执行顺序（solo）**：`health:finance` → `load:finance` → 安全自评 → 真实机器 UAT → 填写发布清单 → `acceptance:finance --profile solo`。
-6. **当前进度（2026-11-30）**：安全自评已完成（生产依赖 critical=0、high=2；security 测试 9 pass）；solo 档实跑 4 项 pass，`uat_report` 与 `release_checklist` 待本人执行。
-7. **出口（solo）**：solo 档 6 项全 pass；不得写成生产可用。
-8. **出口（production）**：原 7 项全 pass 且 `production_ready=true`；未达成前 P6 不得标记生产完成。
+1. **口径调整**：本项目为单人维护。P6 只保留个人可独立完成的验收，不再设置企业上线门禁。
+2. **验收项（6 项）**：workspace health、备份恢复、1k/10k 容量、安全自评、UAT 报告、个人发布清单。
+3. **安全自评**：使用 `bun audit`、`semgrep`、`gitleaks`、ZAP baseline 与现有 `security.test.ts`；只阻断 critical，high 记录在案。
+4. **UAT**：本人在真实机器完成安装、CSV 导入、审查、回执、备份恢复，填写 `uat-report.json`。
+5. **发布清单**：`release-checklist.json` 记录声明复核、回滚演练、禁止生产宣称、版本打标。
+6. **证据文件**：`security-self-assessment.json`、`uat-report.json`、`release-checklist.json`；验收报告写 `scope: personal`。
+7. **当前进度（2026-11-30）**：安全自评已完成（生产依赖 critical=0、high=2；security 测试 9 pass）；实跑 4 项 pass，`uat_report` 与 `release_checklist` 待本人执行。
+8. **出口**：6 项全 pass；个人验收不得写成企业上线或生产可用。
 
 ### 12.10 顺序与理由
 
@@ -721,4 +721,4 @@ P0 工程基线（版本控制 + 密钥约定）
 | P3 安全与隔离 | 已完成 | 2026-11-29 | `security/paths.ts`；`security/untrusted-content.ts`；`security/permissions.ts`；Trace 读写守卫；SKILL/系统提示 Untrusted Content；坏行脱敏；security.test.ts 9 pass；finance 197 pass |
 | P4 评测与监控 | 已完成 | 2026-11-29 | `eval/real-dataset.ts`；`eval/real-gate.ts`；`cli/eval-real.ts`；`audit/audit-log.ts`；`cli/finance-health.ts`；audit 2 + real-eval 4 + health 2；finance 205 pass；包级 305 pass；真实客户标注集待提供 |
 | P5 打包与交付 | 已完成（代码与打包路径） | 2026-11-29 | Trace 迁移到 finance/reviews；defaults + Skill 随包；构建复制与校验；backup export/import；backup 3 + defaults 2；finance 210 pass；签名安装包与干净机器 UAT 未执行 |
-| P6 试点与上线验收 | 进行中（solo 档 4/6，待 UAT 与发布清单；production 档未开始） | — | 双档门禁 `solo`/`production`；solo 已过 health/backup/performance/security self-assessment；1k≈42.8ms、10k≈212.1ms；生产审计 critical=0/high=2；缺 UAT 报告与发布清单；production 档仍需真实试点、第三方评审与四方签字 |
+| P6 试点与上线验收 | 进行中（个人验收 4/6，待 UAT 与发布清单） | — | 个人档 6 项：health/backup/performance/security self-assessment/UAT/release checklist；1k≈42.8ms、10k≈212.1ms；生产审计 critical=0/high=2；缺 UAT 报告与发布清单；企业上线不在范围 |
