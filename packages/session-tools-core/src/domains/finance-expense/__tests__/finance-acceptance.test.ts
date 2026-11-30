@@ -77,6 +77,64 @@ function prepareFinanceWorkspace(): void {
   );
 }
 
+function writeSoloEvidenceFiles(): void {
+  const financeDirectoryPath = join(workspacePath, 'data', 'finance');
+  writeFileSync(
+    join(financeDirectoryPath, 'load-test-report.json'),
+    JSON.stringify({ passed: true, sizes: [1000, 10000] }),
+    'utf8',
+  );
+  writeFileSync(
+    join(financeDirectoryPath, 'security-self-assessment.json'),
+    JSON.stringify({
+      reviewed_at: '2026-11-30T10:00:00+08:00',
+      reviewer: 'project-owner',
+      critical_count: 0,
+      high_count: 2,
+      path_escape_passed: true,
+      prompt_injection_passed: true,
+      secret_leak_passed: true,
+      privilege_passed: true,
+      tools: [
+        { name: 'dependency_audit', status: 'pass' },
+        { name: 'security_tests', status: 'pass' },
+      ],
+    }),
+    'utf8',
+  );
+  writeFileSync(
+    join(financeDirectoryPath, 'uat-report.json'),
+    JSON.stringify({
+      executed_at: '2026-11-30T12:00:00+08:00',
+      executed_by: 'project-owner',
+      platform: 'Windows 11 x64',
+      gui_uat_executed: true,
+      steps: [
+        { name: 'install', status: 'pass' },
+        { name: 'import_csv', status: 'pass' },
+        { name: 'run_review', status: 'pass' },
+        { name: 'record_decision', status: 'pass' },
+        { name: 'backup_restore', status: 'pass' },
+      ],
+    }),
+    'utf8',
+  );
+  writeFileSync(
+    join(financeDirectoryPath, 'release-checklist.json'),
+    JSON.stringify({
+      signed_by: 'project-owner',
+      signed_at: '2026-11-30T00:00:00+08:00',
+      checks: {
+        claims_reviewed: true,
+        rollback_drill: true,
+        no_production_claim: true,
+        version_tagged: true,
+      },
+    }),
+    'utf8',
+  );
+}
+
 function writeEvidenceFiles(): void {
   const financeDirectoryPath = join(workspacePath, 'data', 'finance');
   writeFileSync(join(financeDirectoryPath, 'eval', 'cases.csv'), [
@@ -158,22 +216,60 @@ afterEach(() => {
 });
 
 describe('finance acceptance gate', () => {
-  it('reports blockers when pilot and sign-off evidence is missing', () => {
+  it('reports solo blockers when self-assessment, UAT and checklist are missing', () => {
     const report = runFinanceAcceptanceCli({
       workspacePath,
       readCurrentTime: () => new Date('2026-11-29T08:00:00Z'),
     });
 
+    expect(report.profile).toBe('solo');
+    expect(report.production_ready).toBe(false);
     expect(report.passed).toBe(false);
-    expect(report.blockers.join('\n')).toContain('security_review');
-    expect(report.blockers.join('\n')).toContain('pilot_report');
-    expect(report.blockers.join('\n')).toContain('go_no_go');
+    expect(report.blockers.join('\n')).toContain('security_self_assessment');
+    expect(report.blockers.join('\n')).toContain('uat_report');
+    expect(report.blockers.join('\n')).toContain('release_checklist');
+    expect(report.disclaimer).toBeDefined();
     expect(
       existsSync(join(workspacePath, 'data', 'finance', 'pilot-acceptance-report.json')),
     ).toBe(true);
   });
 
-  it('passes when health, real eval, backup, load test and sign-off evidence exist', async () => {
+  it('passes the solo profile with real self-assessment, UAT and checklist evidence', () => {
+    prepareFinanceWorkspace();
+    writeSoloEvidenceFiles();
+
+    const report = runFinanceAcceptanceCli({
+      workspacePath,
+      readCurrentTime: () => new Date(),
+    });
+
+    expect(report.profile).toBe('solo');
+    expect(report.passed).toBe(true);
+    expect(report.production_ready).toBe(false);
+    expect(report.blockers).toEqual([]);
+    expect(report.checks.map(check => check.name)).toContain('uat_report');
+    expect(report.checks.map(check => check.name)).not.toContain('security_review');
+  });
+
+  it('rejects solo evidence under the production profile', () => {
+    prepareFinanceWorkspace();
+    writeSoloEvidenceFiles();
+
+    const report = runFinanceAcceptanceCli({
+      workspacePath,
+      profile: 'production',
+      readCurrentTime: () => new Date(),
+    });
+
+    expect(report.production_ready).toBe(false);
+    expect(report.passed).toBe(false);
+    expect(report.blockers.join('\n')).toContain('real_eval');
+    expect(report.blockers.join('\n')).toContain('security_review');
+    expect(report.blockers.join('\n')).toContain('pilot_report');
+    expect(report.blockers.join('\n')).toContain('go_no_go');
+  });
+
+  it('passes the production profile when enterprise evidence exists', async () => {
     prepareFinanceWorkspace();
     const checkResult = await handleExpenseCheckClaim(buildContext(), {
       claimId: 'CLM-0001',
@@ -185,10 +281,12 @@ describe('finance acceptance gate', () => {
 
     const report = runFinanceAcceptanceCli({
       workspacePath,
+      profile: 'production',
       readCurrentTime: () => new Date(),
     });
 
     expect(report.passed).toBe(true);
+    expect(report.production_ready).toBe(true);
     expect(report.blockers).toEqual([]);
     expect(report.checks.map(check => check.status)).toEqual(
       report.checks.map(() => 'pass'),

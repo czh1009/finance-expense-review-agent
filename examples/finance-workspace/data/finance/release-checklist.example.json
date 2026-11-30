@@ -1,0 +1,11 @@
+{
+  "signed_by": "project-owner",
+  "signed_at": "2026-11-30T00:00:00+08:00",
+  "scope": "solo",
+  "checks": {
+    "claims_reviewed": true,
+    "rollback_drill": true,
+    "no_production_claim": true,
+    "version_tagged": true
+  }
+}

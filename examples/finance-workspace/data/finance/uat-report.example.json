@@ -1,0 +1,13 @@
+{
+  "executed_at": "2026-11-30T12:00:00+08:00",
+  "executed_by": "project-owner",
+  "platform": "Windows 11 x64",
+  "gui_uat_executed": true,
+  "steps": [
+    { "name": "install", "status": "pass", "evidence": "installer completed" },
+    { "name": "import_csv", "status": "pass", "evidence": "import report bad rows 0" },
+    { "name": "run_review", "status": "pass", "evidence": "review trace written" },
+    { "name": "record_decision", "status": "pass", "evidence": "approval decision recorded" },
+    { "name": "backup_restore", "status": "pass", "evidence": "file count unchanged" }
+  ]
+}

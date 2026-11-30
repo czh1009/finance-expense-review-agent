@@ -21,8 +21,15 @@ import {
 export const FINANCE_SECURITY_REVIEW_FILE_NAME = 'security-review.json';
 export const FINANCE_PILOT_REPORT_FILE_NAME = 'pilot-report.json';
 export const FINANCE_GO_NO_GO_FILE_NAME = 'go-no-go.json';
+export const FINANCE_SECURITY_SELF_ASSESSMENT_FILE_NAME = 'security-self-assessment.json';
+export const FINANCE_UAT_REPORT_FILE_NAME = 'uat-report.json';
+export const FINANCE_RELEASE_CHECKLIST_FILE_NAME = 'release-checklist.json';
 export const FINANCE_LOAD_TEST_REPORT_FILE_NAME = 'load-test-report.json';
 export const FINANCE_ACCEPTANCE_REPORT_FILE_NAME = 'pilot-acceptance-report.json';
+
+export type FinanceAcceptanceProfile = 'solo' | 'production';
+
+export const DEFAULT_FINANCE_ACCEPTANCE_PROFILE: FinanceAcceptanceProfile = 'solo';
 
 export type FinanceAcceptanceStatus = 'pass' | 'fail';
 
@@ -35,13 +42,17 @@ export interface FinanceAcceptanceCheck {
 export interface FinanceAcceptanceReport {
   generated_at: string;
   workspace_path: string;
+  profile: FinanceAcceptanceProfile;
+  production_ready: boolean;
   passed: boolean;
   checks: FinanceAcceptanceCheck[];
   blockers: string[];
+  disclaimer?: string;
 }
 
 export interface FinanceAcceptanceCliOptions {
   workspacePath: string;
+  profile?: FinanceAcceptanceProfile;
   readCurrentTime?: () => Date;
 }
 
@@ -52,25 +63,41 @@ export function runFinanceAcceptanceCli(
   assertExistingDirectory(workspacePath, 'workspace');
   const financePaths = resolveFinanceWorkspacePaths(workspacePath);
   const currentTime = options.readCurrentTime?.() ?? new Date();
+  const profile = options.profile ?? DEFAULT_FINANCE_ACCEPTANCE_PROFILE;
   const checks: FinanceAcceptanceCheck[] = [];
 
   checks.push(checkWorkspaceHealth(workspacePath, currentTime));
-  checks.push(checkRealEvaluation(workspacePath, currentTime));
   checks.push(checkBackupRestore(workspacePath));
   checks.push(checkPerformanceReport(financePaths.financeDirectoryPath));
-  checks.push(checkSecurityReview(financePaths.financeDirectoryPath));
-  checks.push(checkPilotReport(financePaths.financeDirectoryPath));
-  checks.push(checkGoNoGo(financePaths.financeDirectoryPath));
+  if (profile === 'production') {
+    checks.push(checkRealEvaluation(workspacePath, currentTime));
+    checks.push(checkSecurityReview(financePaths.financeDirectoryPath));
+    checks.push(checkPilotReport(financePaths.financeDirectoryPath));
+    checks.push(checkGoNoGo(financePaths.financeDirectoryPath));
+  } else {
+    checks.push(checkSecuritySelfAssessment(financePaths.financeDirectoryPath));
+    checks.push(checkUatReport(financePaths.financeDirectoryPath));
+    checks.push(checkReleaseChecklist(financePaths.financeDirectoryPath));
+  }
 
   const blockers = checks
     .filter(check => check.status === 'fail')
     .map(check => `${check.name}: ${check.message}`);
+  const productionReady = profile === 'production' && blockers.length === 0;
   const report: FinanceAcceptanceReport = {
     generated_at: currentTime.toISOString(),
     workspace_path: workspacePath,
+    profile,
+    production_ready: productionReady,
     passed: blockers.length === 0,
     checks,
     blockers,
+    ...(profile === 'solo'
+      ? {
+          disclaimer:
+            'solo acceptance tier; this is not a production sign-off and must not be reported as production ready',
+        }
+      : {}),
   };
   const reportPath = join(
     financePaths.financeDirectoryPath,
@@ -280,6 +307,136 @@ function checkGoNoGo(financeDirectoryPath: string): FinanceAcceptanceCheck {
   };
 }
 
+function checkSecuritySelfAssessment(
+  financeDirectoryPath: string,
+): FinanceAcceptanceCheck {
+  const assessmentValue = readJsonFile(
+    join(financeDirectoryPath, FINANCE_SECURITY_SELF_ASSESSMENT_FILE_NAME),
+  );
+  if (!isRecord(assessmentValue)) {
+    return {
+      name: 'security_self_assessment',
+      status: 'fail',
+      message: 'security self-assessment evidence is missing',
+    };
+  }
+  const tools = Array.isArray(assessmentValue.tools)
+    ? assessmentValue.tools.filter(isRecord)
+    : [];
+  const toolNames = new Set(
+    tools
+      .map(tool => tool.name)
+      .filter((name): name is string => typeof name === 'string'),
+  );
+  const hasDependencyAudit = toolNames.has('dependency_audit');
+  const hasSecurityTests = toolNames.has('security_tests');
+  const passed =
+    assessmentValue.critical_count === 0 &&
+    assessmentValue.path_escape_passed === true &&
+    assessmentValue.prompt_injection_passed === true &&
+    assessmentValue.secret_leak_passed === true &&
+    assessmentValue.privilege_passed === true &&
+    hasDependencyAudit &&
+    hasSecurityTests &&
+    typeof assessmentValue.reviewer === 'string' &&
+    assessmentValue.reviewer.length > 0;
+  return {
+    name: 'security_self_assessment',
+    status: passed ? 'pass' : 'fail',
+    message: passed
+      ? 'self-assessment recorded with dependency audit and security tests'
+      : 'self-assessment is incomplete or has critical findings',
+  };
+}
+
+const REQUIRED_UAT_STEP_NAMES = [
+  'install',
+  'import_csv',
+  'run_review',
+  'record_decision',
+  'backup_restore',
+] as const;
+
+function checkUatReport(financeDirectoryPath: string): FinanceAcceptanceCheck {
+  const uatValue = readJsonFile(
+    join(financeDirectoryPath, FINANCE_UAT_REPORT_FILE_NAME),
+  );
+  if (!isRecord(uatValue)) {
+    return {
+      name: 'uat_report',
+      status: 'fail',
+      message: 'UAT report evidence is missing',
+    };
+  }
+  const steps = Array.isArray(uatValue.steps)
+    ? uatValue.steps.filter(isRecord)
+    : [];
+  const passedStepNames = new Set(
+    steps
+      .filter(step => step.status === 'pass')
+      .map(step => step.name)
+      .filter((name): name is string => typeof name === 'string'),
+  );
+  const missingStepNames = REQUIRED_UAT_STEP_NAMES.filter(
+    stepName => !passedStepNames.has(stepName),
+  );
+  const passed =
+    missingStepNames.length === 0 &&
+    uatValue.gui_uat_executed === true &&
+    typeof uatValue.executed_by === 'string' &&
+    uatValue.executed_by.length > 0 &&
+    typeof uatValue.platform === 'string' &&
+    uatValue.platform.length > 0;
+  return {
+    name: 'uat_report',
+    status: passed ? 'pass' : 'fail',
+    message: passed
+      ? 'UAT completed on a real machine with GUI verification'
+      : missingStepNames.length > 0
+        ? `UAT is missing passed steps: ${missingStepNames.join(', ')}`
+        : 'UAT report is incomplete or GUI verification is missing',
+  };
+}
+
+const REQUIRED_RELEASE_CHECKS = [
+  'claims_reviewed',
+  'rollback_drill',
+  'no_production_claim',
+  'version_tagged',
+] as const;
+
+function checkReleaseChecklist(
+  financeDirectoryPath: string,
+): FinanceAcceptanceCheck {
+  const checklistValue = readJsonFile(
+    join(financeDirectoryPath, FINANCE_RELEASE_CHECKLIST_FILE_NAME),
+  );
+  if (!isRecord(checklistValue)) {
+    return {
+      name: 'release_checklist',
+      status: 'fail',
+      message: 'release checklist evidence is missing',
+    };
+  }
+  const checklist = isRecord(checklistValue.checks)
+    ? checklistValue.checks
+    : null;
+  const passed =
+    checklist !== null &&
+    REQUIRED_RELEASE_CHECKS.every(checkName => checklist[checkName] === true) &&
+    typeof checklistValue.signed_by === 'string' &&
+    checklistValue.signed_by.length > 0 &&
+    typeof checklistValue.signed_at === 'string' &&
+    checklistValue.signed_at.length > 0;
+  return {
+    name: 'release_checklist',
+    status: passed ? 'pass' : 'fail',
+    message: passed
+      ? 'solo release checklist is complete and signed'
+      : 'release checklist is incomplete or unsigned',
+  };
+}
+
 function readJsonFile(filePath: string): unknown {
   if (!existsSync(filePath)) {
     return null;
@@ -297,13 +454,20 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 if (import.meta.main) {
   const workspacePath = readCliArgument(process.argv, '--workspace');
+  const profileArgument = readCliArgument(process.argv, '--profile');
+  const profile = profileArgument ?? DEFAULT_FINANCE_ACCEPTANCE_PROFILE;
 
-  if (!workspacePath) {
-    console.error('Usage: bun run finance-acceptance.ts --workspace <path>');
+  if (
+    !workspacePath ||
+    (profile !== 'solo' && profile !== 'production')
+  ) {
+    console.error(
+      'Usage: bun run finance-acceptance.ts --workspace <path> [--profile solo|production]',
+    );
     process.exitCode = 2;
   } else {
     try {
-      const report = runFinanceAcceptanceCli({ workspacePath });
+      const report = runFinanceAcceptanceCli({ workspacePath, profile });
       console.log(JSON.stringify(report, null, 2));
       if (!report.passed) {
         process.exitCode = 1;

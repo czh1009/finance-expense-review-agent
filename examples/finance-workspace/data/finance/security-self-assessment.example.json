@@ -1,0 +1,14 @@
+{
+  "reviewed_at": "2026-11-30T10:00:00+08:00",
+  "reviewer": "project-owner",
+  "critical_count": 0,
+  "high_count": 2,
+  "path_escape_passed": true,
+  "prompt_injection_passed": true,
+  "secret_leak_passed": true,
+  "privilege_passed": true,
+  "tools": [
+    { "name": "dependency_audit", "status": "pass", "detail": "bun audit --production" },
+    { "name": "security_tests", "status": "pass", "detail": "security.test.ts 9 pass" }
+  ]
+}
