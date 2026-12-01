@@ -77,6 +77,7 @@ credentials.enc
 .actrc
 
 # Local harness artifacts (not committed)
+/.trae/
 /AGENTS.md
 /feature_list.json
 /progress.md
