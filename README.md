@@ -55,7 +55,7 @@ bun run build
 bun run import:finance -- --source <导出目录> --workspace <工作区> --mapping <工作区>\data\finance\mappings\source-mapping.json
 ```
 
-3. 在会话中发起审查，例如：
+1. 在会话中发起审查，例如：
 
 ```text
 请审查报销单 CLM-1001。
@@ -63,7 +63,7 @@ bun run import:finance -- --source <导出目录> --workspace <工作区> --mapp
 如发现异常，用 expense_request_review_action 发起审批请求。
 ```
 
-4. 在 “Finance review” 工作台查看待审批请求与 Trace，填写复核人并提交回执
+1. 在 “Finance review” 工作台查看待审批请求与 Trace，填写复核人并提交回执
 
 ## 验证
 
