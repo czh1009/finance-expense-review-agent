@@ -1,3 +1,71 @@
+# 费用报销异常审查 Agent
+
+基于 [Craft Agents OSS](https://github.com/craft-ai-agents/craft-agents-oss) 二次开发的费用报销异常审查 Agent：在本地工作区完成报销单异常识别、证据留痕与人工审批回执闭环处置。
+
+## 本项目能力范围
+
+- 11 个费用域 MCP 工具：报销单 / 发票 / 合同 / 采购单 / 差旅单查询、审查发起、Trace 读取、政策检索、相似案例检索；其中 10 个只读，审批请求写入工具默认被安全策略拦截
+- 10 类确定性核对：金额、时间线、采购单匹配、人员组织归属、审批链、重复报销、拆单、虚假发票、预算、跨项目
+- 审查 Trace：写入 `<workspace>/data/finance/reviews`，保留检查证据与结论；人工回执只追加 `decisions`，`approval_requests` 保持 `pending`
+- 审批工作台：TopBar “Finance review”，展示待审批列表与 Trace 摘要，支持 approve / deny 回执
+- 数据接入：CSV 导入、字段映射与校验报告，归一化到 `data/finance/normalized`
+- 评测门禁：合成数据集、可配置阈值与 solo 档个人验收
+
+## 工作区数据约定
+
+```text
+<workspace>/data/finance/
+  raw/          # 原始导入批次，只读
+  mappings/     # 字段映射
+  normalized/   # 归一化单据，查询与审查工具优先读取
+  policies/     # 政策条款
+  reviews/      # 审查 Trace
+  audit/        # 审计事件 JSONL
+```
+
+## 快速开始
+
+```powershell
+bun install
+bun run electron:dev
+```
+
+1. 在应用中添加工作区目录
+2. 导入 CSV 数据：`cd packages/session-tools-core` 后执行
+
+```powershell
+bun run import:finance -- --source <导出目录> --workspace <工作区> --mapping <工作区>\data\finance\mappings\source-mapping.json
+```
+
+3. 在会话中发起审查（例如 `expense_check_claim`），再到 “Finance review” 工作台完成人工回执
+4. 生成安装包：`bun run build`
+
+## 验证
+
+```powershell
+bun run typecheck:all
+bun test packages/session-tools-core/src/domains/finance-expense
+```
+
+个人验收：
+
+```powershell
+cd packages/session-tools-core
+bun run acceptance:finance -- --workspace <工作区>
+```
+
+## 状态声明
+
+- 已通过个人验收（solo 档，6 项检查）
+- 未做企业上线：无真实脱敏标注集、第三方安全评审与多方签字
+- 不得将本项目描述为生产可用
+
+---
+
+## 上游项目：Craft Agents
+
+以下内容来自上游 [Craft Agents OSS](https://github.com/craft-ai-agents/craft-agents-oss)，遵循 Apache-2.0，详见 `LICENSE` 与 `NOTICE`。
+
 <div align="center">
   <a href="https://trendshift.io/repositories/20714" target="_blank"><img src="https://trendshift.io/api/badge/repositories/20714" alt="craft-ai-agents%2Fcraft-agents-oss | Trendshift" style="width: 250px; height: 55px;" width="250" height="55"/></a>
 </div>
