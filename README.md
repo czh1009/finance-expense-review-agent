@@ -46,6 +46,39 @@ bun run build
 
 安装包输出：`apps/electron/release/Craft-Agents-x64.exe`。
 
+## Docker 部署
+
+无需 Electron 桌面端，用容器运行 headless Server，浏览器访问 Web UI。
+
+```powershell
+# 1. 设置必填令牌（PowerShell），并在仓库根目录执行
+$env:CRAFT_SERVER_TOKEN = -join ((1..32) | ForEach-Object { '{0:x}' -f (Get-Random -Max 16) })
+
+# 2. 构建镜像（默认使用官方源）
+docker build -f Dockerfile.server -t craft-agent-server:local .
+
+# 3. 启动
+docker compose up -d --no-build
+
+# 4. 访问
+#    Web UI:  http://localhost:9100
+#    健康检查: http://localhost:9100/health
+```
+
+国内网络建议在构建时指定镜像源，否则依赖下载会很慢：
+
+```powershell
+docker build -f Dockerfile.server -t craft-agent-server:local `
+  --build-arg APT_MIRROR=mirrors.aliyun.com `
+  --build-arg NPM_REGISTRY=https://registry.npmmirror.com .
+```
+
+- 端口可用 `CRAFT_SERVER_PORT` 覆盖；模型密钥可选 `ANTHROPIC_API_KEY`，也可启动后在 Web UI 中配置连接。
+- 配置、会话与工作区元数据保存在 `craft-agent-data` 卷；要直接使用宿主机工作区目录，取消 `docker-compose.yml` 中 `./workspaces:/workspaces` 的注释。
+- 生产环境请在容器前加反向代理承担 TLS，或配置 `CRAFT_RPC_TLS_CERT` / `CRAFT_RPC_TLS_KEY` 并挂载证书目录。
+- 一条命令构建并启动：`docker compose up -d --build`（构建参数可通过环境变量 `APT_MIRROR` / `NPM_REGISTRY` 传入）。
+- 镜像名固定为 `craft-agent-server:local`，与 `docker-compose.yml` 中的 `image` 一致。
+
 ## 使用流程
 
 1. 在应用中添加工作区目录

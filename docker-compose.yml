@@ -1,0 +1,58 @@
+# =============================================================================
+# Craft Agents Server — Docker Compose 部署
+#
+# 1. 准备环境变量（在仓库根目录创建 .env，或直接 export）：
+#      CRAFT_SERVER_TOKEN=<至少 16 位随机串>
+#      ANTHROPIC_API_KEY=<你的模型密钥，也可启动后在 Web UI 里配置>
+#
+# 2. 构建并启动：
+#      docker compose up -d --build
+#
+# 3. 打开 Web UI：http://localhost:9100
+#    健康检查：http://localhost:9100/health
+#
+# 说明：
+# - 容器内服务监听 9100，配置/会话/工作区元数据持久化在 craft-agent-data 卷。
+# - 生产环境请在前面放反向代理（或配置 CRAFT_RPC_TLS_CERT/KEY）承担 TLS。
+# - 默认以镜像内 craftagents 用户运行；若挂载宿主机目录遇到权限问题，
+#   取消下面 user: 行的注释并改成宿主机 UID:GID（Linux/macOS 下 $(id -u):$(id -g)）。
+# =============================================================================
+services:
+  server:
+    build:
+      context: .
+      dockerfile: Dockerfile.server
+      args:
+        # 国内网络可设置 APT_MIRROR=mirrors.aliyun.com
+        APT_MIRROR: "${APT_MIRROR:-}"
+        NPM_REGISTRY: "${NPM_REGISTRY:-https://registry.npmjs.org}"
+    image: craft-agent-server:local
+    container_name: craft-agent-server
+    init: true
+    restart: unless-stopped
+    # user: "1000:1000"
+    ports:
+      - "${CRAFT_SERVER_PORT:-9100}:9100"
+    environment:
+      # 必填：客户端 / Web UI 登录令牌
+      CRAFT_SERVER_TOKEN: "${CRAFT_SERVER_TOKEN:?请先设置 CRAFT_SERVER_TOKEN}"
+      # 可选：Web UI 独立登录密码（不设置则使用上面的 token）
+      CRAFT_WEBUI_PASSWORD: "${CRAFT_WEBUI_PASSWORD:-}"
+      # 模型密钥（可选，也可在 Web UI 配置连接）
+      ANTHROPIC_API_KEY: "${ANTHROPIC_API_KEY:-}"
+      # 财务审查 Agent 相关（可选）
+      CRAFT_EXPENSE_FIXTURES_DIR: "${CRAFT_EXPENSE_FIXTURES_DIR:-}"
+      CRAFT_EXPENSE_HTTP_TOKEN: "${CRAFT_EXPENSE_HTTP_TOKEN:-}"
+      # 同一配置目录只允许一个进程占用消息通道；单实例部署无需设置
+      CRAFT_DISABLE_MESSAGING: "${CRAFT_DISABLE_MESSAGING:-false}"
+    volumes:
+      # 配置、会话、工作区元数据
+      - craft-agent-data:/home/craftagents/.craft-agent
+      # 需要直接使用宿主机上的工作区目录时取消注释（注意权限）
+      # - ./workspaces:/workspaces
+      # 启用 TLS 时挂载证书
+      # - ./certs:/certs:ro
+    stop_grace_period: 30s
+
+volumes:
+  craft-agent-data:

@@ -20,6 +20,17 @@ apps/electron/vendor/
 .git/
 .gitignore
 
+# Local scratch / tooling artifacts
+~/
+.build/
+.screenshots/
+.trae/
+.env
+.env.*
+feature_list.json
+progress.md
+session-handoff.md
+
 # IDE
 .vscode/
 .idea/
