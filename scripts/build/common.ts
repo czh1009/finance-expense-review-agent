@@ -134,19 +134,22 @@ export async function downloadBun(config: BuildConfig): Promise<void> {
   mkdirSync(tempDir, { recursive: true });
 
   try {
-    const zipUrl = `https://github.com/oven-sh/bun/releases/download/${BUN_VERSION}/${bunDownload}.zip`;
-    const checksumUrl = `https://github.com/oven-sh/bun/releases/download/${BUN_VERSION}/SHASUMS256.txt`;
+    const baseUrl =
+      process.env.BUN_BINARY_BASE_URL?.trim() ||
+      'https://github.com/oven-sh/bun/releases/download';
+    const zipUrl = `${baseUrl}/${BUN_VERSION}/${bunDownload}.zip`;
+    const checksumUrl = `${baseUrl}/${BUN_VERSION}/SHASUMS256.txt`;
 
     // Download files using curl (more reliable in CI than fetch + Bun.write)
     const zipPath = join(tempDir, `${bunDownload}.zip`);
     const checksumPath = join(tempDir, 'SHASUMS256.txt');
 
     console.log(`  Downloading ${zipUrl}...`);
-    await $`curl -fsSL --retry 3 --retry-delay 2 -o ${zipPath} ${zipUrl}`;
+    await $`curl -fsSL --retry 3 --retry-delay 2 --retry-all-errors -o ${zipPath} ${zipUrl}`;
     console.log('  Download complete');
 
     console.log('  Downloading checksums...');
-    await $`curl -fsSL --retry 3 --retry-delay 2 -o ${checksumPath} ${checksumUrl}`;
+    await $`curl -fsSL --retry 3 --retry-delay 2 --retry-all-errors -o ${checksumPath} ${checksumUrl}`;
 
     // Verify checksum
     console.log('  Verifying checksum...');
@@ -168,11 +171,22 @@ export async function downloadBun(config: BuildConfig): Promise<void> {
 
     // Extract
     console.log('  Extracting...');
-    await $`unzip -o ${zipPath} -d ${tempDir}`.quiet();
+    if (platform === 'win32') {
+      // Use PowerShell on Windows; Git Bash environments may not have unzip.
+      await $`powershell -NoProfile -ExecutionPolicy Bypass -Command "Expand-Archive -LiteralPath '${zipPath}' -DestinationPath '${tempDir}' -Force"`;
+    } else {
+      await $`unzip -o ${zipPath} -d ${tempDir}`.quiet();
+    }
 
     // Copy binary
     const bunBinary = platform === 'win32' ? 'bun.exe' : 'bun';
-    const sourcePath = join(tempDir, bunDownload, bunBinary);
+    const expectedPath = join(tempDir, bunDownload, bunBinary);
+    const sourcePath = existsSync(expectedPath)
+      ? expectedPath
+      : findFileRecursive(tempDir, bunBinary);
+    if (!sourcePath) {
+      throw new Error(`Unable to locate ${bunBinary} in extracted archive`);
+    }
     const destPath = join(vendorDir, bunBinary);
 
     copyFileSync(sourcePath, destPath);
@@ -241,10 +255,10 @@ export async function downloadUv(config: BuildConfig): Promise<void> {
     const extractDir = join(tempDir, 'extract');
 
     console.log(`  Downloading ${assetUrl}...`);
-    await $`curl -fsSL --retry 3 --retry-delay 2 -o ${assetPath} ${assetUrl}`;
+    await $`curl -fsSL --retry 3 --retry-delay 2 --retry-all-errors -o ${assetPath} ${assetUrl}`;
 
     console.log('  Downloading checksum...');
-    await $`curl -fsSL --retry 3 --retry-delay 2 -o ${checksumPath} ${checksumUrl}`;
+    await $`curl -fsSL --retry 3 --retry-delay 2 --retry-all-errors -o ${checksumPath} ${checksumUrl}`;
 
     console.log('  Verifying checksum...');
     const checksumContent = await Bun.file(checksumPath).text();

@@ -1,4 +1,4 @@
-import { existsSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ExpenseClaim } from '../schema/claim.ts';
 import type { Invoice } from '../schema/invoice.ts';
@@ -96,6 +96,57 @@ export interface FixtureConnectorRuntimeOptions {
   readTextFile: (filePath: string) => string;
   readCurrentTime: () => Date;
   fixturesDirectoryPath?: string;
+  purchaseOrderFileName?: string;
+}
+
+export interface WorkspaceExpenseDataDirectory {
+  directoryPath: string;
+  purchaseOrderFileName: string;
+}
+
+const WORKSPACE_REQUIRED_FILE_NAMES = [
+  'claims.json',
+  'invoices.json',
+  'contracts.json',
+] as const;
+
+const WORKSPACE_PURCHASE_ORDER_FILE_NAMES = [
+  'pos.json',
+  'purchase_orders.json',
+] as const;
+
+export function resolveWorkspaceExpenseDataDirectory(
+  workspacePath?: string,
+): WorkspaceExpenseDataDirectory | undefined {
+  if (!workspacePath || workspacePath.trim().length === 0) {
+    return undefined;
+  }
+
+  const directoryPath = join(workspacePath, 'data', 'finance', 'normalized');
+  const hasRequiredFiles = WORKSPACE_REQUIRED_FILE_NAMES.every(fileName =>
+    existsSync(join(directoryPath, fileName)),
+  );
+  if (!hasRequiredFiles) {
+    return undefined;
+  }
+
+  try {
+    const claimRecords: unknown = JSON.parse(
+      readFileSync(join(directoryPath, 'claims.json'), 'utf8'),
+    );
+    if (!Array.isArray(claimRecords) || claimRecords.length === 0) {
+      return undefined;
+    }
+  } catch {
+    return undefined;
+  }
+
+  const purchaseOrderFileName =
+    WORKSPACE_PURCHASE_ORDER_FILE_NAMES.find(fileName =>
+      existsSync(join(directoryPath, fileName)),
+    ) ?? 'purchase_orders.json';
+
+  return { directoryPath, purchaseOrderFileName };
 }
 
 export interface ExpenseFixtureConnectors {
@@ -146,7 +197,10 @@ export function createExpenseFixtureConnectors(
     }),
     purchaseOrder: new FixtureConnector<RawPurchaseOrder>({
       system: 'po',
-      fixtureFilePath: join(fixturesDirectoryPath, 'pos.json'),
+      fixtureFilePath: join(
+        fixturesDirectoryPath,
+        options.purchaseOrderFileName ?? 'pos.json',
+      ),
       identityField: 'po_id',
       sourceTimestampField: 'ordered_at',
       projectField: 'project_id',

@@ -1,7 +1,10 @@
 import type { SessionToolContext } from '../../context.ts';
 import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
-import { lookupPolicy } from '../../domains/finance-expense/knowledge/policy-library.ts';
+import {
+  lookupPolicy,
+  resolveWorkspacePoliciesDirectoryPath,
+} from '../../domains/finance-expense/knowledge/policy-library.ts';
 import {
   FINANCE_CONTENT_TRUST,
   withFinanceUntrustedNotice,
@@ -33,7 +36,7 @@ function isExpenseLookupPolicyArgs(args: unknown): args is ExpenseLookupPolicyAr
 }
 
 export async function handleExpenseLookupPolicy(
-  _ctx: SessionToolContext,
+  ctx: SessionToolContext,
   args: ExpenseLookupPolicyArgs,
 ): Promise<ToolResult> {
   if (!isExpenseLookupPolicyArgs(args)) {
@@ -42,7 +45,8 @@ export async function handleExpenseLookupPolicy(
     );
   }
 
-  const policyHits = lookupPolicy(args.query);
+  const policiesDirectoryPath = resolveWorkspacePoliciesDirectoryPath(ctx.workspacePath);
+  const policyHits = lookupPolicy(args.query, policiesDirectoryPath);
   const limitedHits = policyHits.slice(0, args.limit ?? DEFAULT_LIMIT);
 
   return {

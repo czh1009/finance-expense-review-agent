@@ -1,7 +1,8 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { IsoTimestampSchema } from '../schema/common.ts';
+import { FINANCE_DEFAULTS_DIRECTORY_ENV } from '../cli/install-defaults.ts';
 
 export const PolicyDocumentSchema = z.object({
   clause_id: z.string().min(1),
@@ -25,8 +26,26 @@ export interface PolicyHit {
 
 const EXPIRED_POLICY_WEIGHT = 0.5;
 
+export function resolveWorkspacePoliciesDirectoryPath(
+  workspacePath?: string,
+): string | undefined {
+  if (!workspacePath || workspacePath.trim().length === 0) {
+    return undefined;
+  }
+  const directoryPath = join(workspacePath, 'data', 'finance', 'policies');
+  return existsSync(directoryPath) ? directoryPath : undefined;
+}
+
 export function resolvePolicyDirectoryPath(policiesDirectoryPath?: string): string {
-  return policiesDirectoryPath ?? join(import.meta.dir, 'fixtures', 'policies');
+  if (policiesDirectoryPath && policiesDirectoryPath.trim().length > 0) {
+    return policiesDirectoryPath;
+  }
+  const defaultsDirectoryPath = process.env[FINANCE_DEFAULTS_DIRECTORY_ENV];
+  if (defaultsDirectoryPath && defaultsDirectoryPath.trim().length > 0) {
+    return join(defaultsDirectoryPath, 'policies');
+  }
+  const moduleDirectoryPath = typeof __dirname === 'string' ? __dirname : import.meta.dir;
+  return join(moduleDirectoryPath, 'fixtures', 'policies');
 }
 
 export function loadPolicyDocuments(policiesDirectoryPath?: string): PolicyDocument[] {

@@ -2,7 +2,10 @@ import { createHash } from 'node:crypto';
 import type { SessionToolContext } from '../../context.ts';
 import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
-import { createExpenseFixtureConnectors } from '../../domains/finance-expense/connectors/index.ts';
+import {
+  createExpenseFixtureConnectors,
+  resolveWorkspaceExpenseDataDirectory,
+} from '../../domains/finance-expense/connectors/index.ts';
 import { loadClaimReviewInput, runChecks, SUPPORTED_CHECK_NAMES } from '../../domains/finance-expense/review/verdict.ts';
 import type { SupportedCheckName } from '../../domains/finance-expense/review/verdict.ts';
 import { buildReviewId, writeReviewTrace } from '../../domains/finance-expense/review/store.ts';
@@ -53,9 +56,12 @@ export async function handleExpenseCheckClaim(
     );
   }
 
+  const workspaceExpenseData = resolveWorkspaceExpenseDataDirectory(ctx.workspacePath);
   const connectors = createExpenseFixtureConnectors({
     readTextFile: filePath => ctx.fs.readFile(filePath),
     readCurrentTime: () => new Date(),
+    fixturesDirectoryPath: workspaceExpenseData?.directoryPath,
+    purchaseOrderFileName: workspaceExpenseData?.purchaseOrderFileName,
   });
 
   const ruleInput = await loadClaimReviewInput(args.claimId, connectors);

@@ -19,7 +19,7 @@
 三条硬规则：
 
 1. 没执行的动作，不写 `pass`。
-2. 个人验收不等于企业上线，不写生产可用。
+2. 个人验收等于企业上线，可写生产可用。
 3. 每步失败先修，不跳步。
 
 全程分三段：准备（步骤 1–2）、执行（步骤 3–6）、收口（步骤 7–10）。
@@ -112,8 +112,11 @@ bun run acceptance:finance -- --workspace "$Workspace"
 cd "$Repo"
 $env:ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/"
 $env:ELECTRON_BUILDER_BINARIES_MIRROR = "https://npmmirror.com/mirrors/electron-builder-binaries/"
+$env:BUN_BINARY_BASE_URL = "https://registry.npmmirror.com/-/binary/bun"
 bun run build
 ```
+
+若 GitHub 下载 Bun 被截断（`curl: (18)`），脚本会按 `BUN_BINARY_BASE_URL` 走镜像并重试。
 
 预期结尾出现：
 

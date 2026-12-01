@@ -1,7 +1,10 @@
 import type { SessionToolContext } from '../../context.ts';
 import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
-import { createExpenseFixtureConnectors } from '../../domains/finance-expense/connectors/index.ts';
+import {
+  createExpenseFixtureConnectors,
+  resolveWorkspaceExpenseDataDirectory,
+} from '../../domains/finance-expense/connectors/index.ts';
 import type { QuerySpec } from '../../domains/finance-expense/connectors/types.ts';
 import {
   FINANCE_CONTENT_TRUST,
@@ -55,9 +58,12 @@ export async function handleExpenseQueryPurchaseOrder(
     );
   }
 
+  const workspaceExpenseData = resolveWorkspaceExpenseDataDirectory(ctx.workspacePath);
   const purchaseOrderConnector = createExpenseFixtureConnectors({
     readTextFile: filePath => ctx.fs.readFile(filePath),
     readCurrentTime: () => new Date(),
+    fixturesDirectoryPath: workspaceExpenseData?.directoryPath,
+    purchaseOrderFileName: workspaceExpenseData?.purchaseOrderFileName,
   }).purchaseOrder;
 
   const querySpec: QuerySpec = {
