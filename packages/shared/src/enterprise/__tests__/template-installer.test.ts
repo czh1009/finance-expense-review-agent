@@ -1,10 +1,25 @@
-import { describe, it, expect, beforeEach, afterEach } from 'bun:test';
+import { describe, it, expect, beforeEach, afterEach, mock } from 'bun:test';
 import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { installEnterpriseTemplate } from '../template-installer.ts';
 import { loadWorkspaceConfig } from '../../workspaces/storage.ts';
+import * as configStorage from '../../config/storage.ts';
 import type { EnterpriseTemplateManifest } from '../types.ts';
+
+// installEnterpriseTemplate registers the created workspace via addWorkspace,
+// which writes to the real user config (~/.craft-agent/config.json). Stub it so
+// running tests never pollutes the user's workspace list.
+mock.module('../../config/storage.ts', () => ({
+  ...configStorage,
+  addWorkspace: (workspace: Record<string, unknown>) => ({
+    ...workspace,
+    id: 'ws_test_stub',
+    slug: 'test-ws',
+    createdAt: Date.now(),
+  }),
+}));
+
+const { installEnterpriseTemplate } = await import('../template-installer.ts');
 
 let tempDir: string;
 let templatesDir: string;
