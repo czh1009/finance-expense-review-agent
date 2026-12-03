@@ -13,6 +13,7 @@ import { join } from 'node:path';
 import type { SessionToolContext } from '../../../context.ts';
 import type { ToolResult } from '../../../types.ts';
 import { ReviewTraceSchema } from '../review/trace.ts';
+import { writeReviewTrace } from '../review/store.ts';
 import { handleExpenseCheckClaim } from '../../../handlers/finance/check-claim.ts';
 import { handleExpenseGetReviewTrace } from '../../../handlers/finance/get-review-trace.ts';
 import { handleExpenseRequestReviewAction } from '../../../handlers/finance/review-action.ts';
@@ -67,6 +68,44 @@ describe('review trace store', () => {
     expect(parsedTrace.tool_calls).toHaveLength(1);
     expect(parsedTrace.tool_calls[0].args_digest).toMatch(/^[0-9a-f]{64}$/);
     expect(JSON.stringify(parsedTrace.tool_calls)).not.toContain('CLM-0001');
+  });
+
+  it('leaves no temp files after writing a trace atomically', async () => {
+    const checkResult = await handleExpenseCheckClaim(buildContext(), { claimId: 'CLM-0001' });
+    const reviewId = readStructuredResult(checkResult).review_id as string;
+    const reviewDirectoryPath = join(workspacePath, 'data', 'finance', 'reviews');
+    const reviewFileNames = readdirSync(reviewDirectoryPath);
+
+    expect(reviewFileNames).toContain(`${reviewId}.json`);
+    expect(reviewFileNames.some(fileName => fileName.endsWith('.tmp'))).toBe(false);
+  });
+
+  it('keeps the previous trace intact when the atomic write fails', async () => {
+    const checkResult = await handleExpenseCheckClaim(buildContext(), { claimId: 'CLM-0001' });
+    const reviewId = readStructuredResult(checkResult).review_id as string;
+    const originalTrace = ReviewTraceSchema.parse(readTraceFile(reviewId));
+
+    const failingContext = {
+      workspacePath,
+      fs: {
+        ...buildContext().fs,
+        writeFile: () => {
+          throw new Error('disk full');
+        },
+      },
+    } as unknown as SessionToolContext;
+
+    const writeResult = writeReviewTrace(failingContext, {
+      ...originalTrace,
+      finished_at: '2026-12-02T00:00:00.000Z',
+    });
+
+    const traceAfterFailure = ReviewTraceSchema.parse(readTraceFile(reviewId));
+    const reviewDirectoryPath = join(workspacePath, 'data', 'finance', 'reviews');
+
+    expect(writeResult).toBe(false);
+    expect(traceAfterFailure.finished_at).toBe(originalTrace.finished_at);
+    expect(readdirSync(reviewDirectoryPath).some(fileName => fileName.endsWith('.tmp'))).toBe(false);
   });
 
   it('reads a trace through expense_get_review_trace', async () => {

@@ -33,6 +33,13 @@ export function resolveCaseFixturePath(casesFilePath?: string): string {
   return casesFilePath ?? join(import.meta.dir, 'fixtures', 'cases.jsonl');
 }
 
+export function resolveWorkspaceCaseMemoryPath(workspacePath?: string): string | undefined {
+  if (!workspacePath || workspacePath.trim().length === 0) {
+    return undefined;
+  }
+  return join(workspacePath, 'data', 'finance', 'knowledge', 'cases.jsonl');
+}
+
 export function loadCaseRecords(casesFilePath?: string): CaseRecord[] {
   const fileContent = readFileSync(resolveCaseFixturePath(casesFilePath), 'utf8');
   const caseRecords: CaseRecord[] = [];
@@ -49,12 +56,12 @@ export function loadCaseRecords(casesFilePath?: string): CaseRecord[] {
   return caseRecords;
 }
 
-export function findSimilarCases(
+export function findSimilarCasesInRecords(
+  caseRecords: CaseRecord[],
   anomalyType: CaseAnomalyType,
   documentKeys: Record<string, string>,
-  casesFilePath?: string,
 ): CaseRecord[] {
-  const matchingCases = loadCaseRecords(casesFilePath)
+  const matchingCases = caseRecords
     .filter(caseRecord => caseRecord.anomaly_type === anomalyType)
     .map(caseRecord => ({
       caseRecord,
@@ -70,6 +77,14 @@ export function findSimilarCases(
   });
 
   return matchingCases.map(caseMatch => caseMatch.caseRecord);
+}
+
+export function findSimilarCases(
+  anomalyType: CaseAnomalyType,
+  documentKeys: Record<string, string>,
+  casesFilePath?: string,
+): CaseRecord[] {
+  return findSimilarCasesInRecords(loadCaseRecords(casesFilePath), anomalyType, documentKeys);
 }
 
 export function appendCaseRecord(casesFilePath: string, caseRecord: CaseRecord): void {

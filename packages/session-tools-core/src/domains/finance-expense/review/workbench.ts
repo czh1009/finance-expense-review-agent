@@ -1,7 +1,8 @@
 import type { SessionToolContext } from '../../../context.ts';
 import type { CheckResult } from '../schema/common.ts';
-import { lookupPolicy } from '../knowledge/policy-library.ts';
+import { lookupPolicy, resolveWorkspacePoliciesDirectoryPath } from '../knowledge/policy-library.ts';
 import { readReviewTrace, resolveReviewDirectoryPath } from './store.ts';
+import { listReviewTracePage } from './repository.ts';
 import type { ReviewTrace, ReviewTraceApprovalRequest } from './trace.ts';
 
 const REVIEW_ID_PATTERN = /^[A-Za-z0-9_-]+$/;
@@ -60,6 +61,8 @@ export interface ApprovalDetailDecision {
 export interface ApprovalPolicyClause {
   clause_id: string;
   version: string;
+  title: string;
+  status: 'current' | 'expired';
   text: string;
   effective_from: string;
   effective_to?: string;
@@ -147,29 +150,56 @@ export function listPendingApprovalRequests(
     return [];
   }
 
-  const latestTracesByClaim = new Map<string, ReviewTrace>();
   const reviewFileNames = ctx.fs
     .readdir(reviewDirectoryPath)
     .filter((fileName: string) => fileName.endsWith('.json'));
+  const traces: ReviewTrace[] = [];
 
   for (const reviewFileName of reviewFileNames) {
     const trace = readReviewTrace(ctx, reviewFileName.slice(0, -'.json'.length));
-    if (!trace) {
-      continue;
-    }
-    const currentLatestTrace = latestTracesByClaim.get(trace.claim_id);
-    if (
-      !currentLatestTrace ||
-      Date.parse(trace.started_at) > Date.parse(currentLatestTrace.started_at)
-    ) {
-      latestTracesByClaim.set(trace.claim_id, trace);
+    if (trace) {
+      traces.push(trace);
     }
   }
 
+  traces.sort((leftTrace, rightTrace) => {
+    return Date.parse(rightTrace.started_at) - Date.parse(leftTrace.started_at);
+  });
+
+  return buildPendingItemsFromTraces(traces);
+}
+
+export interface PendingApprovalPage {
+  items: PendingApprovalItem[];
+  next_cursor?: string;
+}
+
+export function listPendingApprovalRequestsPage(
+  ctx: SessionToolContext,
+  limit?: number,
+  cursor?: string,
+): PendingApprovalPage {
+  const tracePage = listReviewTracePage(ctx, { limit, cursor });
+  const pendingItems = buildPendingItemsFromTraces(tracePage.items);
+
+  return {
+    items: pendingItems,
+    ...(tracePage.next_cursor === undefined
+      ? {}
+      : { next_cursor: tracePage.next_cursor }),
+  };
+}
+
+function buildPendingItemsFromTraces(traces: ReviewTrace[]): PendingApprovalItem[] {
+  const seenRequestIds = new Set<string>();
   const pendingItems: PendingApprovalItem[] = [];
-  for (const trace of latestTracesByClaim.values()) {
+  for (const trace of traces) {
     const decidedRequestIds = new Set(trace.decisions.map(decision => decision.request_id));
     for (const approvalRequest of trace.approval_requests) {
+      if (seenRequestIds.has(approvalRequest.request_id)) {
+        continue;
+      }
+      seenRequestIds.add(approvalRequest.request_id);
       if (
         approvalRequest.status !== 'pending' ||
         decidedRequestIds.has(approvalRequest.request_id)
@@ -216,11 +246,17 @@ export function buildApprovalDetail(
     readString(policySourcePayload?.anomalyType) ??
     trace.conclusion.anomaly_candidates[0] ??
     '';
-  const policyClauses = lookupPolicy(anomalyType, undefined, readCurrentTime)
+  const policyClauses = lookupPolicy(
+    anomalyType,
+    resolveWorkspacePoliciesDirectoryPath(ctx.workspacePath),
+    readCurrentTime,
+  )
     .slice(0, 3)
     .map(policyHit => ({
       clause_id: policyHit.clause_id,
       version: policyHit.version,
+      title: policyHit.title,
+      status: policyHit.status,
       text: policyHit.text,
       effective_from: policyHit.effective_from,
       ...(policyHit.effective_to === undefined

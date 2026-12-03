@@ -18,6 +18,8 @@ export { handleExpenseRecordReviewDecision } from './record-review-decision.ts';
 export type { ExpenseRecordReviewDecisionArgs } from './record-review-decision.ts';
 export { handleExpenseLookupPolicy } from './lookup-policy.ts';
 export type { ExpenseLookupPolicyArgs } from './lookup-policy.ts';
+export { handleExpenseCheckPolicy } from './check-policy.ts';
+export type { ExpenseCheckPolicyArgs } from './check-policy.ts';
 export { handleExpenseFindSimilarCases } from './find-similar-cases.ts';
 export type { ExpenseFindSimilarCasesArgs } from './find-similar-cases.ts';
 export { handleExpenseReviewTrace } from './review-trace.ts';

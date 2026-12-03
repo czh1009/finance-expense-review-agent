@@ -1,4 +1,5 @@
-import { mkdirSync } from 'node:fs';
+import { randomUUID } from 'node:crypto';
+import { mkdirSync, renameSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import type { SessionToolContext } from '../../../context.ts';
 import {
@@ -6,6 +7,9 @@ import {
   isPathWithinDirectoryForCreation,
 } from '../../../runtime/path-security.ts';
 import { ensurePrivateDirectory } from '../security/permissions.ts';
+import { redactReviewTrace } from '../security/redaction.ts';
+import { ReviewLockTimeoutError, withClaimReviewLock } from './claim-lock.ts';
+import { resolveReviewDirectoryPath } from './paths.ts';
 import { ReviewTraceSchema } from './trace.ts';
 import type {
   ReviewTrace,
@@ -14,9 +18,7 @@ import type {
   ReviewTraceReviewer,
 } from './trace.ts';
 
-export function resolveReviewDirectoryPath(ctx: SessionToolContext): string {
-  return join(ctx.workspacePath, 'data', 'finance', 'reviews');
-}
+export { resolveReviewDirectoryPath } from './paths.ts';
 
 export function buildReviewId(claimId: string, startedAt: string): string {
   const compactTimestamp = startedAt.replace(/[^0-9A-Za-z]/g, '');
@@ -34,10 +36,27 @@ export function writeReviewTrace(ctx: SessionToolContext, trace: ReviewTrace): b
   if (!isPathWithinDirectoryForCreation(traceFilePath, ctx.workspacePath)) {
     return false;
   }
+
+  const tempFilePath = `${traceFilePath}.${process.pid}.${randomUUID()}.tmp`;
+  if (!isPathWithinDirectoryForCreation(tempFilePath, ctx.workspacePath)) {
+    return false;
+  }
+
   mkdirSync(reviewDirectoryPath, { recursive: true });
   ensurePrivateDirectory(reviewDirectoryPath);
-  ctx.fs.writeFile(traceFilePath, JSON.stringify(parsedTrace.data, null, 2));
-  return true;
+
+  try {
+    ctx.fs.writeFile(tempFilePath, JSON.stringify(redactReviewTrace(parsedTrace.data), null, 2));
+    renameSync(tempFilePath, traceFilePath);
+    return true;
+  } catch {
+    try {
+      unlinkSync(tempFilePath);
+    } catch {
+      // The temp file may not exist if the write failed before creating it.
+    }
+    return false;
+  }
 }
 
 export function readReviewTrace(
@@ -71,24 +90,31 @@ export function writeReviewerResult(
     return null;
   }
 
-  const updatedTrace: ReviewTrace = {
-    ...existingTrace,
-    reviewer,
-  };
+  return withClaimReviewLock<ReviewTrace | null>(ctx, existingTrace.claim_id, () => {
+    const lockedTrace = readReviewTrace(ctx, reviewId);
+    if (!lockedTrace) {
+      return null;
+    }
 
-  return writeReviewTrace(ctx, updatedTrace) ? updatedTrace : null;
+    const updatedTrace: ReviewTrace = {
+      ...lockedTrace,
+      reviewer,
+    };
+
+    return writeReviewTrace(ctx, updatedTrace) ? updatedTrace : null;
+  });
 }
 
-export function findLatestReviewTraceForClaim(
+export function findReviewTracesForClaim(
   ctx: SessionToolContext,
   claimId: string,
-): ReviewTrace | null {
+): ReviewTrace[] {
   const reviewDirectoryPath = resolveReviewDirectoryPath(ctx);
   if (
     !ctx.fs.exists(reviewDirectoryPath) ||
     !isPathWithinDirectory(reviewDirectoryPath, ctx.workspacePath)
   ) {
-    return null;
+    return [];
   }
 
   const reviewFileNames = ctx.fs
@@ -110,14 +136,17 @@ export function findLatestReviewTraceForClaim(
     }
   }
 
-  if (matchingTraces.length === 0) {
-    return null;
-  }
-
   matchingTraces.sort((leftTrace, rightTrace) => {
     return Date.parse(rightTrace.started_at) - Date.parse(leftTrace.started_at);
   });
-  return matchingTraces[0] ?? null;
+  return matchingTraces;
+}
+
+export function findLatestReviewTraceForClaim(
+  ctx: SessionToolContext,
+  claimId: string,
+): ReviewTrace | null {
+  return findReviewTracesForClaim(ctx, claimId)[0] ?? null;
 }
 
 export function appendApprovalRequest(
@@ -125,17 +154,23 @@ export function appendApprovalRequest(
   claimId: string,
   approvalRequest: ReviewTraceApprovalRequest,
 ): ReviewTrace | null {
-  const latestTrace = findLatestReviewTraceForClaim(ctx, claimId);
-  if (!latestTrace) {
+  if (!findLatestReviewTraceForClaim(ctx, claimId)) {
     return null;
   }
 
-  const updatedTrace: ReviewTrace = {
-    ...latestTrace,
-    approval_requests: [...latestTrace.approval_requests, approvalRequest],
-  };
+  return withClaimReviewLock<ReviewTrace | null>(ctx, claimId, () => {
+    const latestTrace = findLatestReviewTraceForClaim(ctx, claimId);
+    if (!latestTrace) {
+      return null;
+    }
 
-  return writeReviewTrace(ctx, updatedTrace) ? updatedTrace : null;
+    const updatedTrace: ReviewTrace = {
+      ...latestTrace,
+      approval_requests: [...latestTrace.approval_requests, approvalRequest],
+    };
+
+    return writeReviewTrace(ctx, updatedTrace) ? updatedTrace : null;
+  });
 }
 
 export interface ApprovalDecisionInput {
@@ -151,6 +186,7 @@ export type ApprovalDecisionWriteStatus =
   | 'trace_not_found'
   | 'request_not_found'
   | 'duplicate_decision'
+  | 'lock_timeout'
   | 'write_failed';
 
 export interface ApprovalDecisionWriteResult {
@@ -158,45 +194,81 @@ export interface ApprovalDecisionWriteResult {
   trace: ReviewTrace | null;
 }
 
+interface ApprovalRequestLocation {
+  trace: ReviewTrace;
+  approvalRequest: ReviewTraceApprovalRequest;
+  hasDecision: boolean;
+}
+
 export function appendApprovalDecision(
   ctx: SessionToolContext,
   claimId: string,
   decisionInput: ApprovalDecisionInput,
 ): ApprovalDecisionWriteResult {
-  const latestTrace = findLatestReviewTraceForClaim(ctx, claimId);
-  if (!latestTrace) {
+  if (findReviewTracesForClaim(ctx, claimId).length === 0) {
     return { status: 'trace_not_found', trace: null };
   }
 
-  const approvalRequest = latestTrace.approval_requests.find(
-    request => request.request_id === decisionInput.requestId,
-  );
-  if (!approvalRequest) {
-    return { status: 'request_not_found', trace: null };
+  try {
+    return withClaimReviewLock<ApprovalDecisionWriteResult>(ctx, claimId, () => {
+      const traces = findReviewTracesForClaim(ctx, claimId);
+      if (traces.length === 0) {
+        return { status: 'trace_not_found', trace: null };
+      }
+
+      const matchingLocations: ApprovalRequestLocation[] = [];
+      for (const trace of traces) {
+        const approvalRequest = trace.approval_requests.find(
+          request => request.request_id === decisionInput.requestId,
+        );
+        if (!approvalRequest) {
+          continue;
+        }
+        matchingLocations.push({
+          trace,
+          approvalRequest,
+          hasDecision: trace.decisions.some(
+            decision => decision.request_id === decisionInput.requestId,
+          ),
+        });
+      }
+
+      if (matchingLocations.length === 0) {
+        return { status: 'request_not_found', trace: null };
+      }
+
+      const decidedLocation = matchingLocations.find(location => location.hasDecision);
+      if (decidedLocation) {
+        return { status: 'duplicate_decision', trace: decidedLocation.trace };
+      }
+
+      const targetLocation = matchingLocations[0];
+      if (!targetLocation) {
+        return { status: 'request_not_found', trace: null };
+      }
+
+      const decision: ReviewTraceDecision = {
+        request_id: decisionInput.requestId,
+        action: targetLocation.approvalRequest.action,
+        decision: decisionInput.decision,
+        actor: 'human',
+        actor_id: decisionInput.decidedBy,
+        note: decisionInput.note,
+        at: decisionInput.decidedAt,
+      };
+      const updatedTrace: ReviewTrace = {
+        ...targetLocation.trace,
+        decisions: [...targetLocation.trace.decisions, decision],
+      };
+
+      return writeReviewTrace(ctx, updatedTrace)
+        ? { status: 'written', trace: updatedTrace }
+        : { status: 'write_failed', trace: null };
+    });
+  } catch (error) {
+    if (error instanceof ReviewLockTimeoutError) {
+      return { status: 'lock_timeout', trace: null };
+    }
+    throw error;
   }
-
-  const hasDecision = latestTrace.decisions.some(
-    decision => decision.request_id === decisionInput.requestId,
-  );
-  if (hasDecision) {
-    return { status: 'duplicate_decision', trace: latestTrace };
-  }
-
-  const decision: ReviewTraceDecision = {
-    request_id: decisionInput.requestId,
-    action: approvalRequest.action,
-    decision: decisionInput.decision,
-    actor: 'human',
-    actor_id: decisionInput.decidedBy,
-    note: decisionInput.note,
-    at: decisionInput.decidedAt,
-  };
-  const updatedTrace: ReviewTrace = {
-    ...latestTrace,
-    decisions: [...latestTrace.decisions, decision],
-  };
-
-  return writeReviewTrace(ctx, updatedTrace)
-    ? { status: 'written', trace: updatedTrace }
-    : { status: 'write_failed', trace: null };
 }

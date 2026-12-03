@@ -15,6 +15,16 @@ import {
 } from '../../domains/finance-expense/security/untrusted-content.ts';
 import { appendFinanceAuditEvent } from '../../domains/finance-expense/audit/audit-log.ts';
 import type { ReviewTrace } from '../../domains/finance-expense/review/trace.ts';
+import type { ReviewTraceInputSnapshot } from '../../domains/finance-expense/review/trace.ts';
+import {
+  buildEvidenceSummary,
+  enforceEvidenceSummaryBudget,
+} from '../../domains/finance-expense/context/evidence-summary.ts';
+import { writeContextArtifact } from '../../domains/finance-expense/context/context-artifact.ts';
+import {
+  buildReviewPlan,
+  verifyEvidenceSufficiency,
+} from '../../domains/finance-expense/review/orchestrator.ts';
 
 export interface ExpenseCheckClaimArgs {
   claimId: string;
@@ -91,19 +101,31 @@ export async function handleExpenseCheckClaim(
   const insufficientCheckNames = checkOutput.results
     .filter(checkResult => checkResult.status === 'insufficient_evidence')
     .map(checkResult => checkResult.check);
+  const verification = verifyEvidenceSufficiency(checkOutput.results);
+  const reviewPlan = buildReviewPlan(
+    checkOutput.claimId,
+    args.checks as SupportedCheckName[] | undefined,
+    { readCurrentTime: () => new Date(startedAt) },
+  );
+
+  const inputSnapshot: ReviewTraceInputSnapshot = {
+    claim: ruleInput.claim,
+    invoices: ruleInput.invoices,
+    contract: ruleInput.contract,
+    po: ruleInput.purchaseOrder,
+    travel: ruleInput.travel,
+  };
+  const evidenceSummaryBudget = enforceEvidenceSummaryBudget(
+    buildEvidenceSummary(ruleInput),
+  );
+  const contextArtifact = writeContextArtifact(ctx, reviewId, inputSnapshot);
 
   const reviewTrace: ReviewTrace = {
     review_id: reviewId,
     claim_id: checkOutput.claimId,
     started_at: startedAt,
     finished_at: new Date().toISOString(),
-    input_snapshot: {
-      claim: ruleInput.claim,
-      invoices: ruleInput.invoices,
-      contract: ruleInput.contract,
-      po: ruleInput.purchaseOrder,
-      travel: ruleInput.travel,
-    },
+    input_snapshot: inputSnapshot,
     tool_calls: [
       {
         name: 'expense_check_claim',
@@ -137,7 +159,10 @@ export async function handleExpenseCheckClaim(
       {
         type: 'text',
         text: withFinanceUntrustedNotice(
-          `Ran ${checkOutput.results.length} check(s) for claim ${checkOutput.claimId}. overall=${checkOutput.overall}. review_id=${reviewId}`,
+          `Ran ${checkOutput.results.length} check(s) for claim ${checkOutput.claimId}. overall=${checkOutput.overall}. review_id=${reviewId}. ` +
+            `evidence_summary_tokens=${evidenceSummaryBudget.estimated_tokens}/${evidenceSummaryBudget.max_tokens}. ` +
+            `evidence_sufficient=${verification.sufficient}. ` +
+            `full_input=${contextArtifact.relative_path ?? 'unavailable (see review trace)'}.`,
         ),
       },
     ],
@@ -148,6 +173,16 @@ export async function handleExpenseCheckClaim(
       generated_at: checkOutput.generated_at,
       review_id: reviewId,
       trace_status: traceWritten ? 'written' : 'unavailable',
+      evidence_summary: evidenceSummaryBudget.summary,
+      context_budget: {
+        estimated_tokens: evidenceSummaryBudget.estimated_tokens,
+        max_tokens: evidenceSummaryBudget.max_tokens,
+        within_budget: evidenceSummaryBudget.within_budget,
+        truncated_fields: evidenceSummaryBudget.truncated_fields,
+      },
+      context_artifact: contextArtifact,
+      review_plan: reviewPlan,
+      verification,
       content_trust: FINANCE_CONTENT_TRUST,
     },
     isError: false,

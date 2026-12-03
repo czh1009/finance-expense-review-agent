@@ -1,11 +1,18 @@
+import { existsSync } from 'node:fs';
 import type { SessionToolContext } from '../../context.ts';
 import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
 import {
   CaseAnomalyTypeSchema,
-  findSimilarCases,
+  findSimilarCasesInRecords,
+  loadCaseRecords,
+  resolveCaseFixturePath,
+  resolveWorkspaceCaseMemoryPath,
 } from '../../domains/finance-expense/knowledge/case-memory.ts';
-import type { CaseAnomalyType } from '../../domains/finance-expense/knowledge/case-memory.ts';
+import type {
+  CaseAnomalyType,
+  CaseRecord,
+} from '../../domains/finance-expense/knowledge/case-memory.ts';
 import {
   FINANCE_CONTENT_TRUST,
   withFinanceUntrustedNotice,
@@ -19,6 +26,17 @@ export interface ExpenseFindSimilarCasesArgs {
 
 const DEFAULT_LIMIT = 5;
 const MAX_LIMIT = 20;
+
+function loadWorkspaceCaseRecords(casesFilePath: string | undefined): CaseRecord[] {
+  if (!casesFilePath || !existsSync(casesFilePath)) {
+    return [];
+  }
+  try {
+    return loadCaseRecords(casesFilePath);
+  } catch {
+    return [];
+  }
+}
 
 function isExpenseFindSimilarCasesArgs(
   args: unknown,
@@ -61,7 +79,7 @@ function isExpenseFindSimilarCasesArgs(
 }
 
 export async function handleExpenseFindSimilarCases(
-  _ctx: SessionToolContext,
+  ctx: SessionToolContext,
   args: ExpenseFindSimilarCasesArgs,
 ): Promise<ToolResult> {
   if (!isExpenseFindSimilarCasesArgs(args)) {
@@ -70,7 +88,22 @@ export async function handleExpenseFindSimilarCases(
     );
   }
 
-  const caseRecords = findSimilarCases(args.anomalyType, args.documentKeys);
+  const workspaceCasesFilePath = resolveWorkspaceCaseMemoryPath(ctx.workspacePath);
+  const workspaceCaseRecords = loadWorkspaceCaseRecords(workspaceCasesFilePath);
+  const fixtureCaseRecords = loadCaseRecords(resolveCaseFixturePath());
+  const caseRecordsById = new Map<string, CaseRecord>();
+
+  for (const caseRecord of [...workspaceCaseRecords, ...fixtureCaseRecords]) {
+    if (!caseRecordsById.has(caseRecord.case_id)) {
+      caseRecordsById.set(caseRecord.case_id, caseRecord);
+    }
+  }
+
+  const caseRecords = findSimilarCasesInRecords(
+    [...caseRecordsById.values()],
+    args.anomalyType,
+    args.documentKeys,
+  );
   const limitedCases = caseRecords.slice(0, args.limit ?? DEFAULT_LIMIT);
 
   return {
@@ -86,7 +119,9 @@ export async function handleExpenseFindSimilarCases(
       anomaly_type: args.anomalyType,
       items: limitedCases,
       total: caseRecords.length,
-      dataset: 'synthetic',
+      dataset: workspaceCaseRecords.length > 0 ? 'workspace+synthetic' : 'synthetic',
+      workspace_case_count: workspaceCaseRecords.length,
+      fixture_case_count: fixtureCaseRecords.length,
       content_trust: FINANCE_CONTENT_TRUST,
     },
     isError: false,

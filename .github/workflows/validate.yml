@@ -47,9 +47,18 @@ jobs:
       - name: Run finance benchmark gate
         run: cd packages/session-tools-core && bun run eval:finance
 
+      - name: Run finance policy retrieval gate
+        run: cd packages/session-tools-core && bun run eval:policy
+
+      - name: Run finance trajectory gate
+        run: cd packages/session-tools-core && bun run eval:trajectory
+
       - name: Upload finance benchmark report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: finance-benchmark-report
-          path: packages/session-tools-core/eval-report.json
+          path: |
+            packages/session-tools-core/eval-report.json
+            packages/session-tools-core/eval-policy-report.json
+            packages/session-tools-core/eval-trajectory-report.json

@@ -46,21 +46,22 @@ export async function handleExpenseLookupPolicy(
   }
 
   const policiesDirectoryPath = resolveWorkspacePoliciesDirectoryPath(ctx.workspacePath);
-  const policyHits = lookupPolicy(args.query, policiesDirectoryPath);
-  const limitedHits = policyHits.slice(0, args.limit ?? DEFAULT_LIMIT);
+  const policyHits = lookupPolicy(args.query, policiesDirectoryPath, () => new Date(), {
+    limit: args.limit ?? DEFAULT_LIMIT,
+  });
 
   return {
     content: [
       {
         type: 'text',
         text: withFinanceUntrustedNotice(
-          `Found ${policyHits.length} policy clause(s) for "${args.query}". Each hit includes clause_id and version.`,
+          `Found ${policyHits.length} current policy clause(s) for "${args.query}". Each hit includes clause_id, version and effective period.`,
         ),
       },
     ],
     structuredContent: {
       query: args.query,
-      items: limitedHits,
+      items: policyHits,
       total: policyHits.length,
       dataset: 'synthetic',
       content_trust: FINANCE_CONTENT_TRUST,

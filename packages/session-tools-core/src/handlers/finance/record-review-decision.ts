@@ -3,6 +3,8 @@ import type { ToolResult } from '../../types.ts';
 import { errorResponse } from '../../response.ts';
 import { appendApprovalDecision } from '../../domains/finance-expense/review/store.ts';
 import { appendFinanceAuditEvent } from '../../domains/finance-expense/audit/audit-log.ts';
+import { writeCaseRecordForDecision } from '../../domains/finance-expense/knowledge/case-memory-writeback.ts';
+import type { CaseMemoryWriteStatus } from '../../domains/finance-expense/knowledge/case-memory-writeback.ts';
 
 export interface ExpenseRecordReviewDecisionArgs {
   claimId: string;
@@ -73,7 +75,7 @@ export async function handleExpenseRecordReviewDecision(
 
   if (decisionWriteResult.status === 'request_not_found') {
     return errorResponse(
-      `NOT_FOUND: approval request ${args.requestId} is not present in the latest trace`,
+      `NOT_FOUND: approval request ${args.requestId} is not present in any review trace for claim ${args.claimId}`,
     );
   }
 
@@ -83,9 +85,31 @@ export async function handleExpenseRecordReviewDecision(
     );
   }
 
+  if (decisionWriteResult.status === 'lock_timeout') {
+    return errorResponse(
+      'SOURCE_UNAVAILABLE: review trace is locked by another process; retry',
+    );
+  }
+
   if (decisionWriteResult.status === 'write_failed' || !decisionWriteResult.trace) {
     return errorResponse('SOURCE_UNAVAILABLE: review trace could not be written');
   }
+
+  const recordedDecision = decisionWriteResult.trace.decisions.find(
+    decision => decision.request_id === args.requestId,
+  );
+  const approvalRequest = decisionWriteResult.trace.approval_requests.find(
+    request => request.request_id === args.requestId,
+  );
+  const caseMemoryStatus: CaseMemoryWriteStatus =
+    recordedDecision && approvalRequest
+      ? writeCaseRecordForDecision(
+          ctx,
+          decisionWriteResult.trace,
+          approvalRequest,
+          recordedDecision,
+        )
+      : 'skipped';
 
   appendFinanceAuditEvent(ctx, {
     type: 'decision_recorded',
@@ -100,7 +124,7 @@ export async function handleExpenseRecordReviewDecision(
     content: [
       {
         type: 'text',
-        text: `Recorded human decision ${args.decision} for request ${args.requestId}. review_id=${decisionWriteResult.trace.review_id}`,
+        text: `Recorded human decision ${args.decision} for request ${args.requestId}. review_id=${decisionWriteResult.trace.review_id} case_memory=${caseMemoryStatus}`,
       },
     ],
     structuredContent: {
@@ -109,6 +133,7 @@ export async function handleExpenseRecordReviewDecision(
       request_id: args.requestId,
       decision: args.decision,
       status: 'recorded',
+      case_memory: caseMemoryStatus,
     },
     isError: false,
   };

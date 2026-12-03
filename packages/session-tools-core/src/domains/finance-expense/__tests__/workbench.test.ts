@@ -19,6 +19,7 @@ import {
   buildApprovalDetail,
   listPendingApprovalRequests,
 } from '../review/workbench.ts';
+import { maskIdentifier } from '../security/redaction.ts';
 
 let workspacePath = '';
 const fixedCurrentTime = new Date('2026-11-29T08:00:00Z');
@@ -138,19 +139,41 @@ describe('finance approval workbench', () => {
         request_id: requestId,
         action: 'request_supplement',
         decision: 'denied',
-        actor_id: 'reviewer-1',
+        actor_id: maskIdentifier('reviewer-1'),
         note: 'missing receipt',
         at: fixedCurrentTime.toISOString(),
       },
     ]);
   });
 
-  it('only lists pending requests from the latest trace per claim', async () => {
-    await createPendingApprovalRequest()
-    await new Promise(resolve => setTimeout(resolve, 10))
-    await handleExpenseCheckClaim(buildContext(), { claimId: 'CLM-0001' })
+  it('keeps pending requests from older traces visible and decidable', async () => {
+    const { reviewId: oldReviewId, requestId } = await createPendingApprovalRequest();
+    await new Promise(resolve => setTimeout(resolve, 10));
+    await handleExpenseCheckClaim(buildContext(), { claimId: 'CLM-0001' });
 
+    const pendingItems = listPendingApprovalRequests(buildContext());
+    expect(pendingItems).toHaveLength(1);
+    expect(pendingItems[0]).toMatchObject({
+      request_id: requestId,
+      review_id: oldReviewId,
+    });
+
+    const decisionResult = await handleExpenseRecordReviewDecision(buildContext(), {
+      claimId: 'CLM-0001',
+      requestId,
+      decision: 'approved',
+      decidedBy: 'reviewer-1',
+      decidedAt: fixedCurrentTime.toISOString(),
+    });
+
+    expect(decisionResult.isError).toBe(false);
     expect(listPendingApprovalRequests(buildContext())).toEqual([]);
+    const oldDetail = buildApprovalDetail(
+      buildContext(),
+      oldReviewId,
+      () => fixedCurrentTime,
+    );
+    expect(oldDetail?.decisions).toHaveLength(1);
   });
 
   it('rejects path-like review ids and unknown review ids', () => {

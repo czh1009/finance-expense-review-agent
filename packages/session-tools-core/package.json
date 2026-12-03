@@ -13,6 +13,8 @@
     "typecheck": "tsc --noEmit",
     "test:finance": "bun test src/domains/finance-expense",
     "eval:finance": "bun run src/domains/finance-expense/cli/eval-report.ts",
+    "eval:policy": "bun run src/domains/finance-expense/cli/eval-policy.ts",
+    "eval:trajectory": "bun run src/domains/finance-expense/cli/eval-trajectory.ts",
     "eval:real": "bun run src/domains/finance-expense/cli/eval-real.ts",
     "health:finance": "bun run src/domains/finance-expense/cli/finance-health.ts",
     "backup:finance": "bun run src/domains/finance-expense/cli/finance-backup.ts",

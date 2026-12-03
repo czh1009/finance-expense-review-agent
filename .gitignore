@@ -16,6 +16,8 @@ coverage
 
 # finance benchmark output
 packages/session-tools-core/eval-report.json
+packages/session-tools-core/eval-policy-report.json
+packages/session-tools-core/eval-trajectory-report.json
 
 # logs
 logs

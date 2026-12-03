@@ -18,6 +18,7 @@ import { handleExpenseRequestReviewAction } from '../../../handlers/finance/revi
 import { handleExpenseRecordReviewDecision } from '../../../handlers/finance/record-review-decision.ts';
 import type { ExpenseRecordReviewDecisionArgs } from '../../../handlers/finance/record-review-decision.ts';
 import { getSessionToolRegistry } from '../../../tool-defs.ts';
+import { maskIdentifier } from '../security/redaction.ts';
 
 let workspacePath = '';
 
@@ -93,7 +94,7 @@ describe('approval decision writeback', () => {
       action: 'request_supplement',
       decision: 'approved',
       actor: 'human',
-      actor_id: 'EMP-9001',
+      actor_id: maskIdentifier('EMP-9001'),
       note: 'receipt checked by finance',
       at: '2026-11-29T10:00:00.000Z',
     });
@@ -116,7 +117,7 @@ describe('approval decision writeback', () => {
     expect(decisionResult.isError).toBe(false);
     expect(parsedTrace.decisions).toHaveLength(1);
     expect(parsedTrace.decisions[0].decision).toBe('denied');
-    expect(parsedTrace.decisions[0].actor_id).toBe('EMP-9002');
+    expect(parsedTrace.decisions[0].actor_id).toBe(maskIdentifier('EMP-9002'));
   });
 
   it('rejects a second decision for the same request', async () => {
